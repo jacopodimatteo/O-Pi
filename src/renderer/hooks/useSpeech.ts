@@ -1,33 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { prepareTextForSpeech } from "../../shared/math-speech.js";
-import type { SynthesisResult, TtsProvider } from "../../shared/types.js";
 
-function splitIntoSpeechChunks(
-  text: string,
-  firstChunkMax = 190,
-  nextChunkMax = 380
-): string[] {
+function splitLongText(text: string, maxLen = 3200): string[] {
+  if (text.length <= maxLen) return [text];
+
   const sentences = text.split(/(?<=[.!?])\s+/);
   const chunks: string[] = [];
   let current = "";
 
-  const currentLimit = () => (chunks.length === 0 ? firstChunkMax : nextChunkMax);
-
   for (const sentence of sentences) {
     if (!sentence.trim()) continue;
-    const limit = currentLimit();
-    if ((current + " " + sentence).trim().length <= limit) {
+    if ((current + " " + sentence).trim().length <= maxLen) {
       current = (current + " " + sentence).trim();
     } else {
       if (current) chunks.push(current);
-      const nextLimit = currentLimit();
-      if (sentence.length <= nextLimit) {
+      if (sentence.length <= maxLen) {
         current = sentence;
       } else {
         const words = sentence.split(/\s+/);
         let part = "";
         for (const w of words) {
-          if ((part + " " + w).trim().length <= currentLimit()) {
+          if ((part + " " + w).trim().length <= maxLen) {
             part = (part + " " + w).trim();
           } else {
             if (part) chunks.push(part);
@@ -43,15 +36,11 @@ function splitIntoSpeechChunks(
 }
 
 export interface UseSpeechOptions {
-  provider: TtsProvider;
   rate: number;
-  voiceName: string;
-  lang: string;
-  onNotice?: (message: string) => void;
+  onError?: (message: string) => void;
 }
 
-export function useSpeech({ provider, rate, voiceName, lang, onNotice }: UseSpeechOptions) {
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+export function useSpeech({ rate, onError }: UseSpeechOptions) {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [isSynthesizing, setIsSynthesizing] = useState(false);
@@ -59,9 +48,13 @@ export function useSpeech({ provider, rate, voiceName, lang, onNotice }: UseSpee
   const runIdRef = useRef(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
+  const rateRef = useRef(rate);
+  rateRef.current = rate;
 
   const cleanupAudio = useCallback(() => {
     if (audioRef.current) {
+      audioRef.current.onended = null;
+      audioRef.current.onerror = null;
       audioRef.current.pause();
       audioRef.current.src = "";
       audioRef.current = null;
@@ -73,69 +66,20 @@ export function useSpeech({ provider, rate, voiceName, lang, onNotice }: UseSpee
   }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    const loadVoices = () => {
-      setVoices(window.speechSynthesis.getVoices());
-    };
-    loadVoices();
-    window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
-    return () => {
-      window.speechSynthesis.removeEventListener("voiceschanged", loadVoices);
-      window.speechSynthesis.cancel();
-      cleanupAudio();
-    };
-  }, [cleanupAudio]);
+    if (audioRef.current) {
+      audioRef.current.playbackRate = rate;
+    }
+  }, [rate]);
+
+  useEffect(() => cleanupAudio, [cleanupAudio]);
 
   const stop = useCallback(() => {
     runIdRef.current += 1;
     cleanupAudio();
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
     setIsSynthesizing(false);
     setIsSpeaking(false);
     setIsPaused(false);
   }, [cleanupAudio]);
-
-  const speakWithSystem = useCallback(
-    (spokenText: string, myRunId: number) => {
-      if (!("speechSynthesis" in window)) return;
-      const chunks = splitIntoSpeechChunks(spokenText, 220, 220);
-      if (chunks.length === 0) return;
-
-      const selectedVoice =
-        voices.find((v) => v.name === voiceName) ??
-        voices.find((v) => v.lang.toLowerCase().startsWith(lang.toLowerCase().slice(0, 2))) ??
-        voices[0];
-
-      setIsSpeaking(true);
-      setIsPaused(false);
-
-      const speakChunk = (index: number) => {
-        if (runIdRef.current !== myRunId) return;
-        if (index >= chunks.length) {
-          setIsSpeaking(false);
-          setIsPaused(false);
-          return;
-        }
-        const utter = new SpeechSynthesisUtterance(chunks[index]);
-        utter.rate = rate;
-        utter.lang = lang;
-        if (selectedVoice) utter.voice = selectedVoice;
-        utter.onend = () => speakChunk(index + 1);
-        utter.onerror = () => {
-          if (runIdRef.current === myRunId) {
-            setIsSpeaking(false);
-            setIsPaused(false);
-          }
-        };
-        window.speechSynthesis.speak(utter);
-      };
-
-      speakChunk(0);
-    },
-    [lang, rate, voiceName, voices]
-  );
 
   const speak = useCallback(
     (markdown: string) => {
@@ -144,23 +88,8 @@ export function useSpeech({ provider, rate, voiceName, lang, onNotice }: UseSpee
 
       stop();
       const myRunId = ++runIdRef.current;
-
-      if (provider === "system") {
-        speakWithSystem(spokenText, myRunId);
-        return;
-      }
-
-      const chunks = splitIntoSpeechChunks(spokenText, 190, 380);
+      const chunks = splitLongText(spokenText, 3200);
       if (chunks.length === 0) return;
-
-      const prefetchCache = new Map<number, Promise<SynthesisResult>>();
-      const getChunkAudio = (idx: number): Promise<SynthesisResult> => {
-        const existing = prefetchCache.get(idx);
-        if (existing) return existing;
-        const p = window.opi.synthesizeSpeech(chunks[idx] ?? "");
-        prefetchCache.set(idx, p);
-        return p;
-      };
 
       setIsSynthesizing(true);
 
@@ -178,25 +107,16 @@ export function useSpeech({ provider, rate, voiceName, lang, onNotice }: UseSpee
           if (index === 0) {
             setIsSynthesizing(true);
           }
-          const res = await getChunkAudio(index);
+          const res = await window.opi.synthesizeSpeech(chunks[index] ?? "");
           if (runIdRef.current !== myRunId) return;
 
           if (!res.ok || !res.audioBase64) {
+            cleanupAudio();
             setIsSynthesizing(false);
-            if (index === 0) {
-              if (res.error) onNotice?.(res.error);
-              speakWithSystem(spokenText, myRunId);
-            } else {
-              cleanupAudio();
-              setIsSpeaking(false);
-              setIsPaused(false);
-            }
+            setIsSpeaking(false);
+            setIsPaused(false);
+            onError?.(res.error ?? "Vorlesen fehlgeschlagen.");
             return;
-          }
-
-          // Prefetch next chunk in the background while current chunk plays
-          if (index + 1 < chunks.length) {
-            void getChunkAudio(index + 1);
           }
 
           cleanupAudio();
@@ -210,7 +130,7 @@ export function useSpeech({ provider, rate, voiceName, lang, onNotice }: UseSpee
           audioUrlRef.current = url;
 
           const audio = new Audio(url);
-          audio.playbackRate = rate;
+          audio.playbackRate = rateRef.current;
           audioRef.current = audio;
 
           audio.onended = () => {
@@ -224,9 +144,7 @@ export function useSpeech({ provider, rate, voiceName, lang, onNotice }: UseSpee
               setIsSynthesizing(false);
               setIsSpeaking(false);
               setIsPaused(false);
-              if (index === 0) {
-                speakWithSystem(spokenText, myRunId);
-              }
+              onError?.("Audiowiedergabe fehlgeschlagen.");
             }
           };
 
@@ -234,56 +152,42 @@ export function useSpeech({ provider, rate, voiceName, lang, onNotice }: UseSpee
           setIsSpeaking(true);
           setIsPaused(false);
           await audio.play();
-        } catch {
+        } catch (err) {
           if (runIdRef.current === myRunId) {
+            cleanupAudio();
             setIsSynthesizing(false);
-            if (index === 0) {
-              speakWithSystem(spokenText, myRunId);
-            } else {
-              cleanupAudio();
-              setIsSpeaking(false);
-              setIsPaused(false);
-            }
+            setIsSpeaking(false);
+            setIsPaused(false);
+            onError?.(
+              `Vorlesen fehlgeschlagen: ${err instanceof Error ? err.message : String(err)}`
+            );
           }
         }
       };
 
       void playChunk(0);
     },
-    [cleanupAudio, onNotice, provider, rate, speakWithSystem, stop]
+    [cleanupAudio, onError, stop]
   );
 
   const togglePlayPause = useCallback(
     (latestMarkdown?: string) => {
-      if (isSpeaking) {
-        if (audioRef.current) {
-          if (isPaused) {
-            void audioRef.current.play();
-            setIsPaused(false);
-          } else {
-            audioRef.current.pause();
-            setIsPaused(true);
-          }
-          return;
+      if (isSpeaking && audioRef.current) {
+        if (isPaused) {
+          void audioRef.current.play();
+          setIsPaused(false);
+        } else {
+          audioRef.current.pause();
+          setIsPaused(true);
         }
-        if ("speechSynthesis" in window) {
-          if (isPaused) {
-            window.speechSynthesis.resume();
-            setIsPaused(false);
-          } else {
-            window.speechSynthesis.pause();
-            setIsPaused(true);
-          }
-        }
-      } else if (latestMarkdown) {
+      } else if (!isSynthesizing && latestMarkdown) {
         speak(latestMarkdown);
       }
     },
-    [isPaused, isSpeaking, speak]
+    [isPaused, isSpeaking, isSynthesizing, speak]
   );
 
   return {
-    voices,
     isSpeaking,
     isPaused,
     isSynthesizing,

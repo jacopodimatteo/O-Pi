@@ -132,7 +132,12 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle(IPC.VOICE_SYNTHESIZE, async (_event, text: string) => {
     const config = configStore.get();
-    return synthesizeSpeechWithGemini(text, config.geminiApiKey, config.geminiTtsVoice);
+    return synthesizeSpeechWithGemini(
+      text,
+      config.geminiApiKey,
+      config.geminiTtsVoice,
+      config.speechLang
+    );
   });
 
   ipcMain.handle(IPC.MACROPAD_SET_CAPTURE, (_event, paused: boolean) => {

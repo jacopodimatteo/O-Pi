@@ -12,11 +12,8 @@ export function createDefaultConfig(): AppConfig {
     theme: "light",
     fontSize: 22,
     speechRate: 0.9,
-    ttsProvider: "gemini",
     geminiTtsVoice: "Kore",
-    speechVoice: "",
     speechLang: "de-DE",
-    autoReadAloud: true,
     globalMacropadShortcuts: true,
     knobMode: "scroll",
     macropad: { ...DEFAULT_MACROPAD_BINDINGS },
@@ -75,11 +72,6 @@ export function sanitizeConfig(raw: Partial<AppConfig> | null | undefined): AppC
     ? "gemini-3.5-flash-lite"
     : rawModelId;
 
-  const ttsProvider =
-    raw.ttsProvider === "gemini" || raw.ttsProvider === "system"
-      ? raw.ttsProvider
-      : defaults.ttsProvider;
-
   const geminiTtsVoice =
     typeof raw.geminiTtsVoice === "string" && raw.geminiTtsVoice.trim().length > 0
       ? raw.geminiTtsVoice.trim()
@@ -92,15 +84,11 @@ export function sanitizeConfig(raw: Partial<AppConfig> | null | undefined): AppC
     theme,
     fontSize,
     speechRate,
-    ttsProvider,
     geminiTtsVoice,
-    speechVoice: typeof raw.speechVoice === "string" ? raw.speechVoice : defaults.speechVoice,
     speechLang:
       typeof raw.speechLang === "string" && raw.speechLang.trim().length > 0
         ? raw.speechLang.trim()
         : defaults.speechLang,
-    autoReadAloud:
-      typeof raw.autoReadAloud === "boolean" ? raw.autoReadAloud : defaults.autoReadAloud,
     globalMacropadShortcuts:
       typeof raw.globalMacropadShortcuts === "boolean"
         ? raw.globalMacropadShortcuts

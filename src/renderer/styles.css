@@ -812,6 +812,35 @@ select:focus-visible {
   color: var(--accent);
 }
 
+.excel-preview__table td.is-numeric {
+  text-align: right;
+}
+
+.excel-preview__col-letters th {
+  background: var(--surface-muted);
+  color: var(--muted-soft);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  padding: 4px 8px;
+}
+
+.excel-preview__row-num {
+  width: 34px;
+  min-width: 34px;
+  background: var(--surface-muted);
+  color: var(--muted-soft);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center !important;
+  user-select: none;
+}
+
+.excel-preview__table tr.is-sheet-header td:not(.excel-preview__row-num) {
+  font-weight: 650;
+  background: color-mix(in srgb, var(--surface-muted) 55%, transparent);
+}
+
 .excel-preview__sheets {
   display: flex;
   gap: 4px;

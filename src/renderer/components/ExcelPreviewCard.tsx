@@ -11,6 +11,16 @@ export interface ExcelPreviewCardProps {
   title?: string;
 }
 
+function colLetter(index: number): string {
+  let n = index;
+  let label = "";
+  while (n >= 0) {
+    label = String.fromCharCode(65 + (n % 26)) + label;
+    n = Math.floor(n / 26) - 1;
+  }
+  return label;
+}
+
 export function ExcelPreviewCard({
   preview,
   initialMode = "values",
@@ -36,11 +46,7 @@ export function ExcelPreviewCard({
   const startIdx = fromRow && fromRow > 0 ? fromRow - 1 : 0;
   const endIdx = toRow && toRow >= startIdx + 1 ? toRow : sheet.rows.length;
   const slicedRows = sheet.rows.slice(startIdx, endIdx);
-
-  // If slicing from row 1, treat row 1 as table header; otherwise show column letters or row 1
-  const useFirstAsHeader = startIdx === 0 && slicedRows.length > 0;
-  const headerRow = useFirstAsHeader ? slicedRows[0] ?? [] : [];
-  const bodyRows = useFirstAsHeader ? slicedRows.slice(1) : slicedRows;
+  const colCount = Math.max(1, ...slicedRows.map((r) => r.length));
 
   const renderCell = (cell: { value: string; formula?: string }) => {
     if (mode === "formulas" && cell.formula) {
@@ -106,25 +112,40 @@ export function ExcelPreviewCard({
       {slicedRows.length > 0 ? (
         <div className="excel-preview__table-wrap">
           <table className="excel-preview__table">
-            {useFirstAsHeader && (
-              <thead>
-                <tr>
-                  {headerRow.map((cell, ci) => (
-                    <th key={ci}>{renderCell(cell)}</th>
-                  ))}
-                </tr>
-              </thead>
-            )}
+            <thead>
+              <tr className="excel-preview__col-letters">
+                <th className="excel-preview__row-num" aria-hidden="true" />
+                {Array.from({ length: colCount }, (_, ci) => (
+                  <th key={ci}>{colLetter(ci)}</th>
+                ))}
+              </tr>
+            </thead>
             <tbody>
-              {bodyRows.map((row, ri) => (
-                <tr key={ri}>
-                  {row.map((cell, ci) => (
-                    <td key={ci} className={mode === "formulas" && cell.formula ? "is-formula" : ""}>
-                      {renderCell(cell)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
+              {slicedRows.map((row, ri) => {
+                const actualRowNum = startIdx + ri + 1;
+                const isFirstSheetRow = actualRowNum === 1;
+                return (
+                  <tr key={ri} className={isFirstSheetRow ? "is-sheet-header" : ""}>
+                    <td className="excel-preview__row-num">{actualRowNum}</td>
+                    {Array.from({ length: colCount }, (_, ci) => {
+                      const cell = row[ci] ?? { value: "" };
+                      const text = renderCell(cell);
+                      const isFormula = mode === "formulas" && Boolean(cell.formula);
+                      const isNumeric = !isFormula && text !== "" && !Number.isNaN(Number(text));
+                      return (
+                        <td
+                          key={ci}
+                          className={`${isFormula ? "is-formula" : ""} ${
+                            isNumeric ? "is-numeric" : ""
+                          }`}
+                        >
+                          {text}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

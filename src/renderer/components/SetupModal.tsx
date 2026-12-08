@@ -11,29 +11,20 @@ import {
   type KnobMode,
   type MacropadAction,
   type ThemeMode,
-  type TtsProvider,
 } from "../../shared/types.js";
 
 interface SetupModalProps {
   config: AppConfig;
-  voices: SpeechSynthesisVoice[];
   lastMacropadHit: MacropadAction | null;
   onSave: (next: AppConfig) => Promise<void>;
   onClose: () => void;
-  onTestVoice: (
-    provider: TtsProvider,
-    geminiVoice: string,
-    rate: number,
-    voiceName: string,
-    lang: string
-  ) => void;
+  onTestVoice: (geminiVoice: string, rate: number, lang: string) => void;
 }
 
 type SetupTab = "ai" | "display" | "macropad";
 
 export function SetupModal({
   config,
-  voices,
   lastMacropadHit,
   onSave,
   onClose,
@@ -250,61 +241,22 @@ export function SetupModal({
             </div>
 
             <div className="opi-field">
-              <label htmlFor="opi-tts-provider">Vorlese-Stimme</label>
+              <label htmlFor="opi-gemini-voice">Gemini-Stimme</label>
               <select
-                id="opi-tts-provider"
+                id="opi-gemini-voice"
                 className="opi-select"
-                value={draft.ttsProvider}
+                value={draft.geminiTtsVoice}
                 onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    ttsProvider: e.target.value as TtsProvider,
-                  }))
+                  setDraft((prev) => ({ ...prev, geminiTtsVoice: e.target.value }))
                 }
               >
-                <option value="gemini">Gemini KI-Stimme (Natürlich)</option>
-                <option value="system">Systemstimme (Offline)</option>
+                {GEMINI_TTS_VOICES.map((v) => (
+                  <option key={v} value={v}>
+                    {v}
+                  </option>
+                ))}
               </select>
             </div>
-
-            {draft.ttsProvider === "gemini" ? (
-              <div className="opi-field">
-                <label htmlFor="opi-gemini-voice">Gemini-Stimme</label>
-                <select
-                  id="opi-gemini-voice"
-                  className="opi-select"
-                  value={draft.geminiTtsVoice}
-                  onChange={(e) =>
-                    setDraft((prev) => ({ ...prev, geminiTtsVoice: e.target.value }))
-                  }
-                >
-                  {GEMINI_TTS_VOICES.map((v) => (
-                    <option key={v} value={v}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : (
-              <div className="opi-field">
-                <label htmlFor="opi-voice">Systemstimme</label>
-                <select
-                  id="opi-voice"
-                  className="opi-select"
-                  value={draft.speechVoice}
-                  onChange={(e) =>
-                    setDraft((prev) => ({ ...prev, speechVoice: e.target.value }))
-                  }
-                >
-                  <option value="">Standard-Systemstimme</option>
-                  {voices.map((v) => (
-                    <option key={`${v.name}-${v.lang}`} value={v.name}>
-                      {v.name} ({v.lang})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
 
             <div className="opi-field">
               <label htmlFor="opi-rate">Vorlesegeschwindigkeit: {draft.speechRate.toFixed(2)}x</label>
@@ -325,13 +277,7 @@ export function SetupModal({
                   type="button"
                   className="opi-btn"
                   onClick={() =>
-                    onTestVoice(
-                      draft.ttsProvider,
-                      draft.geminiTtsVoice,
-                      draft.speechRate,
-                      draft.speechVoice,
-                      draft.speechLang
-                    )
+                    onTestVoice(draft.geminiTtsVoice, draft.speechRate, draft.speechLang)
                   }
                 >
                   Stimme testen
@@ -351,19 +297,6 @@ export function SetupModal({
                 }
               />
               <small>Beispiele: de-DE, en-US, en-GB, fr-FR</small>
-            </div>
-
-            <div className="opi-field">
-              <label className="opi-row" style={{ cursor: "pointer" }}>
-                <input
-                  type="checkbox"
-                  checked={draft.autoReadAloud}
-                  onChange={(e) =>
-                    setDraft((prev) => ({ ...prev, autoReadAloud: e.target.checked }))
-                  }
-                />
-                <span>Antworten von O-Pi automatisch vorlesen</span>
-              </label>
             </div>
           </div>
         )}

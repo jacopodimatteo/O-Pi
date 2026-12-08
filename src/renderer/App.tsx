@@ -69,11 +69,8 @@ export function App() {
   }, []);
 
   const speech = useSpeech({
-    provider: config?.ttsProvider ?? "gemini",
     rate: config?.speechRate ?? 0.9,
-    voiceName: config?.speechVoice ?? "",
-    lang: config?.speechLang ?? "de-DE",
-    onNotice: showToast,
+    onError: showToast,
   });
 
   const dictation = useDictation({
@@ -158,9 +155,6 @@ export function App() {
           return [];
         });
         setStreamingText("");
-        if (configRef.current?.autoReadAloud) {
-          speech.speak(event.fullText);
-        }
       } else if (event.type === "error") {
         setStreamingText("");
         setStreamingActivities([]);
@@ -177,7 +171,7 @@ export function App() {
         ]);
       }
     });
-  }, [speech]);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -538,7 +532,6 @@ export function App() {
       {setupOpen && config && (
         <SetupModal
           config={config}
-          voices={speech.voices}
           lastMacropadHit={lastMacropadHit}
           onSave={async (next) => {
             const saved = await window.opi.saveConfig(next);
@@ -546,23 +539,15 @@ export function App() {
             showToast("Einstellungen gespeichert");
           }}
           onClose={() => setSetupOpen(false)}
-          onTestVoice={(provider, geminiVoice, rate, voiceName, lang) => {
+          onTestVoice={(geminiVoice, rate, lang) => {
             const sample =
               "Guten Tag! Hier ist O-Pi. Die Quadratwurzel aus zwei ist ungefähr 1,414.";
-            if (provider === "gemini") {
-              void window.opi.saveConfig({ geminiTtsVoice: geminiVoice, speechRate: rate }).then(() => {
+            void window.opi
+              .saveConfig({ geminiTtsVoice: geminiVoice, speechRate: rate, speechLang: lang })
+              .then((saved) => {
+                setConfig(saved);
                 speech.speak(sample);
               });
-              return;
-            }
-            if (!("speechSynthesis" in window)) return;
-            window.speechSynthesis.cancel();
-            const utter = new SpeechSynthesisUtterance(sample);
-            utter.rate = rate;
-            utter.lang = lang;
-            const v = speech.voices.find((item) => item.name === voiceName);
-            if (v) utter.voice = v;
-            window.speechSynthesis.speak(utter);
           }}
         />
       )}

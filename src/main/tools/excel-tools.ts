@@ -3,6 +3,7 @@ import { basename, dirname, extname, isAbsolute, join, resolve } from "node:path
 import { defineTool } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import ExcelJS from "exceljs";
+import { HyperFormula } from "hyperformula";
 import type { ExcelCellPreview, ExcelPreview, ExcelSheetPreview } from "../../shared/types.js";
 
 export interface InspectExcelOptions {
@@ -241,20 +242,146 @@ export async function editExcelWorkbook(
     }
   }
 
+  // Evaluate formula cells before writing so Excel and previews have cached results
+  const evaluated = evaluateWorkbookFormulas(workbook);
+  for (const sheet of workbook.worksheets) {
+    const sheetEval = evaluated.get(sheet.name);
+    if (!sheetEval) continue;
+    for (let r = 1; r <= sheet.rowCount; r++) {
+      const row = sheet.getRow(r);
+      for (let c = 1; c <= sheet.columnCount; c++) {
+        const cell = row.getCell(c);
+        if (
+          cell.value &&
+          typeof cell.value === "object" &&
+          "formula" in cell.value &&
+          typeof cell.value.formula === "string"
+        ) {
+          const val = sheetEval.get(cell.address);
+          if (
+            val !== undefined &&
+            val !== null &&
+            (typeof val === "number" || typeof val === "string" || typeof val === "boolean")
+          ) {
+            cell.value = { formula: cell.value.formula, result: val };
+          }
+        }
+      }
+    }
+  }
+
   await workbook.xlsx.writeFile(absPath);
   return { path: absPath, backupPath, applied };
 }
 
-function extractPreviewCell(cell: ExcelJS.Cell): ExcelCellPreview {
+function formatComputedValue(val: unknown): string {
+  if (val === null || val === undefined) return "";
+  if (typeof val === "number") {
+    if (!Number.isFinite(val)) return String(val);
+    const rounded = Math.round(val * 1e10) / 1e10;
+    return String(rounded);
+  }
+  if (typeof val === "boolean") return val ? "WAHR" : "FALSCH";
+  if (typeof val === "object" && val !== null && "type" in val && "value" in val) {
+    // HyperFormula DetailedCellError
+    return String((val as { value?: unknown }).value ?? "#ERR!");
+  }
+  return String(val);
+}
+
+/**
+ * Evaluates all formulas across all worksheets using HyperFormula so that
+ * both Excel workbooks and in-app previews always show real computed values.
+ */
+function evaluateWorkbookFormulas(
+  workbook: ExcelJS.Workbook
+): Map<string, Map<string, unknown>> {
+  const resultsBySheet = new Map<string, Map<string, unknown>>();
+  if (workbook.worksheets.length === 0) return resultsBySheet;
+
+  const sheetsInput: Record<string, (string | number | boolean | null)[][]> = {};
+
+  for (const sheet of workbook.worksheets) {
+    const rowsCount = Math.max(1, sheet.rowCount);
+    const colsCount = Math.max(1, sheet.columnCount);
+    const grid: (string | number | boolean | null)[][] = [];
+
+    for (let r = 1; r <= rowsCount; r++) {
+      const row = sheet.getRow(r);
+      const rowArr: (string | number | boolean | null)[] = [];
+      for (let c = 1; c <= colsCount; c++) {
+        const val = row.getCell(c).value;
+        if (val === null || val === undefined) {
+          rowArr.push(null);
+        } else if (typeof val === "object" && "formula" in val && typeof val.formula === "string") {
+          rowArr.push(val.formula.startsWith("=") ? val.formula : `=${val.formula}`);
+        } else if (typeof val === "number" || typeof val === "boolean" || typeof val === "string") {
+          rowArr.push(val);
+        } else if (val instanceof Date) {
+          rowArr.push(val.toISOString().split("T")[0] ?? val.toISOString());
+        } else if (typeof val === "object" && "richText" in val && Array.isArray(val.richText)) {
+          rowArr.push(val.richText.map((rt) => rt.text).join(""));
+        } else if (typeof val === "object" && "text" in val) {
+          rowArr.push(String(val.text));
+        } else {
+          rowArr.push(String(val));
+        }
+      }
+      grid.push(rowArr);
+    }
+
+    sheetsInput[sheet.name] = grid;
+  }
+
+  let hf: HyperFormula | null = null;
+  try {
+    hf = HyperFormula.buildFromSheets(sheetsInput, { licenseKey: "gpl-v3" });
+    for (const sheet of workbook.worksheets) {
+      const sheetId = hf.getSheetId(sheet.name);
+      if (sheetId === undefined) continue;
+      const cellMap = new Map<string, unknown>();
+      const rowsCount = sheet.rowCount;
+      const colsCount = sheet.columnCount;
+      for (let r = 1; r <= rowsCount; r++) {
+        const row = sheet.getRow(r);
+        for (let c = 1; c <= colsCount; c++) {
+          const cell = row.getCell(c);
+          if (cell.value && typeof cell.value === "object" && "formula" in cell.value) {
+            const evaluated = hf.getCellValue({ sheet: sheetId, row: r - 1, col: c - 1 });
+            cellMap.set(cell.address, evaluated);
+          }
+        }
+      }
+      resultsBySheet.set(sheet.name, cellMap);
+    }
+  } catch {
+    // If formula evaluation fails on an exotic function, fall back to cached values
+  } finally {
+    hf?.destroy();
+  }
+
+  return resultsBySheet;
+}
+
+function extractPreviewCell(
+  cell: ExcelJS.Cell,
+  evaluatedValue: unknown
+): ExcelCellPreview {
   const val = cell.value;
   if (val === null || val === undefined) {
     return { value: "" };
   }
-  if (typeof val === "object" && "formula" in val) {
-    const formulaText = `=${val.formula}`;
-    const hasResult = "result" in val && val.result !== undefined && val.result !== null;
+  if (typeof val === "object" && "formula" in val && typeof val.formula === "string") {
+    const formulaText = val.formula.startsWith("=") ? val.formula : `=${val.formula}`;
+    if (evaluatedValue !== undefined && evaluatedValue !== null) {
+      return {
+        value: formatComputedValue(evaluatedValue),
+        formula: formulaText,
+      };
+    }
+    const hasCached = "result" in val && val.result !== undefined && val.result !== null;
     return {
-      value: hasResult ? String(val.result) : formulaText,
+      value: hasCached ? formatComputedValue(val.result) : formulaText,
       formula: formulaText,
     };
   }
@@ -264,25 +391,29 @@ function extractPreviewCell(cell: ExcelJS.Cell): ExcelCellPreview {
 export async function extractExcelPreview(
   filePath: string,
   workspaceDir: string,
-  maxRows = 25,
+  maxRows = 30,
   maxCols = 10
 ): Promise<ExcelPreview> {
   const absPath = resolveTargetPath(filePath, workspaceDir);
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.readFile(absPath);
 
+  const evaluated = evaluateWorkbookFormulas(workbook);
+
   const sheets: ExcelSheetPreview[] = workbook.worksheets.map((sheet) => {
     const totalRows = sheet.rowCount;
     const totalCols = sheet.columnCount;
     const rowLimit = Math.min(totalRows, maxRows);
     const colLimit = Math.max(1, Math.min(totalCols, maxCols));
+    const sheetEval = evaluated.get(sheet.name);
     const rows: ExcelCellPreview[][] = [];
 
     for (let r = 1; r <= rowLimit; r++) {
       const row = sheet.getRow(r);
       const cells: ExcelCellPreview[] = [];
       for (let c = 1; c <= colLimit; c++) {
-        cells.push(extractPreviewCell(row.getCell(c)));
+        const cell = row.getCell(c);
+        cells.push(extractPreviewCell(cell, sheetEval?.get(cell.address)));
       }
       if (cells.some((v) => v.value !== "" || v.formula !== undefined)) {
         rows.push(cells);

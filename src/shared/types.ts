@@ -2,8 +2,6 @@ export type ThemeMode = "light" | "dark";
 
 export type KnobMode = "scroll" | "fontSize" | "speechRate";
 
-export type TtsProvider = "gemini" | "system";
-
 export const GEMINI_TTS_VOICES = [
   "Kore",
   "Charon",
@@ -30,11 +28,8 @@ export interface AppConfig {
   theme: ThemeMode;
   fontSize: number;
   speechRate: number;
-  ttsProvider: TtsProvider;
   geminiTtsVoice: string;
-  speechVoice: string;
   speechLang: string;
-  autoReadAloud: boolean;
   globalMacropadShortcuts: boolean;
   knobMode: KnobMode;
   macropad: MacropadBindings;

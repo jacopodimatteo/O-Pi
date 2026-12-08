@@ -19,6 +19,7 @@
   "dependencies": {
     "@earendil-works/pi-coding-agent": "^1.8.0",
     "exceljs": "^4.4.0",
+    "hyperformula": "^3.5.0",
     "katex": "^0.16.21",
     "lucide-react": "^0.475.0",
     "marked": "^15.0.0",

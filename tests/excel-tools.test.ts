@@ -32,7 +32,7 @@ describe("Excel tools", () => {
       { type: "append_row", sheet: "Series", row: [1, 1] },
       { type: "append_row", sheet: "Series", row: [2, 0.25] },
       { type: "set_cell", sheet: "Series", cell: "A4", value: "Total", bold: true },
-      { type: "set_formula", sheet: "Series", cell: "B4", formula: "SUM(B2:B3)", result: 1.25, bold: true },
+      { type: "set_formula", sheet: "Series", cell: "B4", formula: "SUM(B2:B3)", bold: true },
       { type: "auto_fit", sheet: "Series" },
     ]);
 
@@ -64,7 +64,7 @@ describe("Excel tools", () => {
       { value: "Value" },
     ]);
     expect(preview.sheets[0]?.rows[3]?.[1]).toEqual({
-      value: "1.25",
+      value: "1.5",
       formula: "=SUM(B2:B3)",
     });
   });

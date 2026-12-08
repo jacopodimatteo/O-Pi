@@ -42,7 +42,8 @@ function parseSampleRate(mimeType: string): number {
 export async function synthesizeSpeechWithGemini(
   text: string,
   apiKey: string,
-  voiceName = "Kore"
+  voiceName = "Kore",
+  languageCode = "de-DE"
 ): Promise<SynthesisResult> {
   const trimmedKey = apiKey.trim();
   const trimmedText = text.trim();
@@ -72,6 +73,7 @@ export async function synthesizeSpeechWithGemini(
             voiceName: voiceName || "Kore",
           },
         },
+        languageCode: languageCode || "de-DE",
       },
     },
   });
@@ -98,7 +100,7 @@ export async function synthesizeSpeechWithGemini(
         if (response.status === 429) {
           return {
             ok: false,
-            error: "Gemini-Sprachlimit erreicht; es wird die Systemstimme verwendet.",
+            error: "Gemini-Sprachlimit kurzzeitig erreicht. Bitte warten Sie einen Moment.",
           };
         }
         return {

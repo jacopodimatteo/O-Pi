@@ -27,7 +27,7 @@ describe("ConfigStore", () => {
     expect(clamped.speechRate).toBe(0.6);
     expect(clamped.theme).toBe("dark");
     expect(clamped.modelId).toBe("gemini-3.5-flash-lite");
-    expect(clamped.ttsProvider).toBe("gemini");
+    expect(clamped.geminiTtsVoice).toBe("Kore");
   });
 
   it("persists and reloads config from disk", () => {
