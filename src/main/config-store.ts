@@ -7,11 +7,13 @@ import type { AppConfig } from "../shared/types.js";
 export function createDefaultConfig(): AppConfig {
   return {
     geminiApiKey: process.env.GEMINI_API_KEY ?? "",
-    modelId: "gemini-2.5-flash",
+    modelId: "gemini-3.5-flash-lite",
     workspaceDir: os.homedir(),
     theme: "light",
     fontSize: 22,
     speechRate: 0.9,
+    ttsProvider: "gemini",
+    geminiTtsVoice: "Kore",
     speechVoice: "",
     speechLang: "en-US",
     autoReadAloud: true,
@@ -60,10 +62,28 @@ export function sanitizeConfig(raw: Partial<AppConfig> | null | undefined): AppC
       ? raw.geminiApiKey.trim()
       : defaults.geminiApiKey;
 
-  const modelId =
+  const DEPRECATED_MODELS = new Set([
+    "gemini-2.5-flash",
+    "gemini-2.5-pro",
+    "gemini-2.5-flash-lite",
+  ]);
+  const rawModelId =
     typeof raw.modelId === "string" && raw.modelId.trim().length > 0
       ? raw.modelId.trim()
       : defaults.modelId;
+  const modelId = DEPRECATED_MODELS.has(rawModelId)
+    ? "gemini-3.5-flash-lite"
+    : rawModelId;
+
+  const ttsProvider =
+    raw.ttsProvider === "gemini" || raw.ttsProvider === "system"
+      ? raw.ttsProvider
+      : defaults.ttsProvider;
+
+  const geminiTtsVoice =
+    typeof raw.geminiTtsVoice === "string" && raw.geminiTtsVoice.trim().length > 0
+      ? raw.geminiTtsVoice.trim()
+      : defaults.geminiTtsVoice;
 
   return {
     geminiApiKey,
@@ -72,6 +92,8 @@ export function sanitizeConfig(raw: Partial<AppConfig> | null | undefined): AppC
     theme,
     fontSize,
     speechRate,
+    ttsProvider,
+    geminiTtsVoice,
     speechVoice: typeof raw.speechVoice === "string" ? raw.speechVoice : defaults.speechVoice,
     speechLang:
       typeof raw.speechLang === "string" && raw.speechLang.trim().length > 0

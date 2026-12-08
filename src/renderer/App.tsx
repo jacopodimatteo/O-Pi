@@ -49,9 +49,11 @@ export function App() {
   }, []);
 
   const speech = useSpeech({
+    provider: config?.ttsProvider ?? "gemini",
     rate: config?.speechRate ?? 0.9,
     voiceName: config?.speechVoice ?? "",
     lang: config?.speechLang ?? "en-US",
+    onNotice: showToast,
   });
 
   const dictation = useDictation({
@@ -268,6 +270,7 @@ export function App() {
     if (dictation.isTranscribing) return "Transcribing…";
     if (agentStatus === "working") return statusDetail ?? "Working…";
     if (agentStatus === "thinking") return "Thinking…";
+    if (speech.isSynthesizing) return "Preparing voice…";
     if (speech.isSpeaking) return speech.isPaused ? "Reading paused" : "Reading aloud…";
     return "Ready";
   })();
@@ -387,12 +390,18 @@ export function App() {
             showToast("Settings saved");
           }}
           onClose={() => setSetupOpen(false)}
-          onTestVoice={(rate, voiceName, lang) => {
+          onTestVoice={(provider, geminiVoice, rate, voiceName, lang) => {
+            const sample =
+              "Hello! This is O-Pi. The square root of 2 is approximately 1.414.";
+            if (provider === "gemini") {
+              void window.opi.saveConfig({ geminiTtsVoice: geminiVoice, speechRate: rate }).then(() => {
+                speech.speak(sample);
+              });
+              return;
+            }
             if (!("speechSynthesis" in window)) return;
             window.speechSynthesis.cancel();
-            const utter = new SpeechSynthesisUtterance(
-              "Hello! This is O-Pi. The square root of 2 is approximately 1.414."
-            );
+            const utter = new SpeechSynthesisUtterance(sample);
             utter.rate = rate;
             utter.lang = lang;
             const v = speech.voices.find((item) => item.name === voiceName);

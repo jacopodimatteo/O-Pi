@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { prepareTextForSpeech } from "../../shared/math-speech.js";
+import type { TtsProvider } from "../../shared/types.js";
 
 function splitIntoSpeechChunks(text: string, maxLen = 220): string[] {
   const sentences = text.split(/(?<=[.!?])\s+/);
@@ -15,7 +16,6 @@ function splitIntoSpeechChunks(text: string, maxLen = 220): string[] {
       if (sentence.length <= maxLen) {
         current = sentence;
       } else {
-        // Hard-split very long sentences on commas or spaces
         const words = sentence.split(/\s+/);
         let part = "";
         for (const w of words) {
@@ -35,17 +35,34 @@ function splitIntoSpeechChunks(text: string, maxLen = 220): string[] {
 }
 
 export interface UseSpeechOptions {
+  provider: TtsProvider;
   rate: number;
   voiceName: string;
   lang: string;
+  onNotice?: (message: string) => void;
 }
 
-export function useSpeech({ rate, voiceName, lang }: UseSpeechOptions) {
+export function useSpeech({ provider, rate, voiceName, lang, onNotice }: UseSpeechOptions) {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [isSynthesizing, setIsSynthesizing] = useState(false);
 
   const runIdRef = useRef(0);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+
+  const cleanupAudio = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.src = "";
+      audioRef.current = null;
+    }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
@@ -57,26 +74,24 @@ export function useSpeech({ rate, voiceName, lang }: UseSpeechOptions) {
     return () => {
       window.speechSynthesis.removeEventListener("voiceschanged", loadVoices);
       window.speechSynthesis.cancel();
+      cleanupAudio();
     };
-  }, []);
+  }, [cleanupAudio]);
 
   const stop = useCallback(() => {
     runIdRef.current += 1;
+    cleanupAudio();
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
+    setIsSynthesizing(false);
     setIsSpeaking(false);
     setIsPaused(false);
-  }, []);
+  }, [cleanupAudio]);
 
-  const speak = useCallback(
-    (markdown: string) => {
+  const speakWithSystem = useCallback(
+    (spokenText: string, myRunId: number) => {
       if (!("speechSynthesis" in window)) return;
-      const spokenText = prepareTextForSpeech(markdown);
-      if (!spokenText) return;
-
-      stop();
-      const myRunId = ++runIdRef.current;
       const chunks = splitIntoSpeechChunks(spokenText);
       if (chunks.length === 0) return;
 
@@ -111,19 +126,100 @@ export function useSpeech({ rate, voiceName, lang }: UseSpeechOptions) {
 
       speakChunk(0);
     },
-    [lang, rate, stop, voiceName, voices]
+    [lang, rate, voiceName, voices]
+  );
+
+  const speak = useCallback(
+    (markdown: string) => {
+      const spokenText = prepareTextForSpeech(markdown);
+      if (!spokenText) return;
+
+      stop();
+      const myRunId = ++runIdRef.current;
+
+      if (provider === "system") {
+        speakWithSystem(spokenText, myRunId);
+        return;
+      }
+
+      setIsSynthesizing(true);
+      void (async () => {
+        try {
+          const res = await window.opi.synthesizeSpeech(spokenText);
+          if (runIdRef.current !== myRunId) return;
+
+          if (!res.ok || !res.audioBase64) {
+            setIsSynthesizing(false);
+            if (res.error) onNotice?.(res.error);
+            speakWithSystem(spokenText, myRunId);
+            return;
+          }
+
+          const binary = atob(res.audioBase64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          const blob = new Blob([bytes], { type: res.mimeType ?? "audio/wav" });
+          const url = URL.createObjectURL(blob);
+          audioUrlRef.current = url;
+
+          const audio = new Audio(url);
+          audio.playbackRate = rate;
+          audioRef.current = audio;
+
+          audio.onended = () => {
+            if (runIdRef.current === myRunId) {
+              cleanupAudio();
+              setIsSpeaking(false);
+              setIsPaused(false);
+            }
+          };
+          audio.onerror = () => {
+            if (runIdRef.current === myRunId) {
+              cleanupAudio();
+              setIsSpeaking(false);
+              setIsPaused(false);
+              speakWithSystem(spokenText, myRunId);
+            }
+          };
+
+          setIsSynthesizing(false);
+          setIsSpeaking(true);
+          setIsPaused(false);
+          await audio.play();
+        } catch {
+          if (runIdRef.current === myRunId) {
+            setIsSynthesizing(false);
+            speakWithSystem(spokenText, myRunId);
+          }
+        }
+      })();
+    },
+    [cleanupAudio, onNotice, provider, rate, speakWithSystem, stop]
   );
 
   const togglePlayPause = useCallback(
     (latestMarkdown?: string) => {
-      if (!("speechSynthesis" in window)) return;
       if (isSpeaking) {
-        if (isPaused) {
-          window.speechSynthesis.resume();
-          setIsPaused(false);
-        } else {
-          window.speechSynthesis.pause();
-          setIsPaused(true);
+        if (audioRef.current) {
+          if (isPaused) {
+            void audioRef.current.play();
+            setIsPaused(false);
+          } else {
+            audioRef.current.pause();
+            setIsPaused(true);
+          }
+          return;
+        }
+        if ("speechSynthesis" in window) {
+          if (isPaused) {
+            window.speechSynthesis.resume();
+            setIsPaused(false);
+          } else {
+            window.speechSynthesis.pause();
+            setIsPaused(true);
+          }
         }
       } else if (latestMarkdown) {
         speak(latestMarkdown);
@@ -136,6 +232,7 @@ export function useSpeech({ rate, voiceName, lang }: UseSpeechOptions) {
     voices,
     isSpeaking,
     isPaused,
+    isSynthesizing,
     speak,
     stop,
     togglePlayPause,

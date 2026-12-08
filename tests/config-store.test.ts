@@ -16,15 +16,18 @@ afterEach(() => {
 });
 
 describe("ConfigStore", () => {
-  it("clamps fontSize and speechRate and migrates legacy themes", () => {
+  it("clamps fontSize and speechRate and migrates legacy themes and deprecated models", () => {
     const clamped = sanitizeConfig({
       fontSize: 99,
       speechRate: 0.1,
       theme: "pure-hc" as unknown as "dark",
+      modelId: "gemini-2.5-flash",
     });
     expect(clamped.fontSize).toBe(36);
     expect(clamped.speechRate).toBe(0.6);
     expect(clamped.theme).toBe("dark");
+    expect(clamped.modelId).toBe("gemini-3.5-flash-lite");
+    expect(clamped.ttsProvider).toBe("gemini");
   });
 
   it("persists and reloads config from disk", () => {

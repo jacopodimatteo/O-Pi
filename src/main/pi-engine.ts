@@ -257,7 +257,7 @@ export class OpiAgentEngine {
 
     const model =
       modelRuntime.getModel("google", config.modelId) ??
-      modelRuntime.getModel("google", "gemini-2.5-flash") ??
+      modelRuntime.getModel("google", "gemini-3.5-flash-lite") ??
       modelRuntime.getModels("google")[0];
 
     if (!model) {

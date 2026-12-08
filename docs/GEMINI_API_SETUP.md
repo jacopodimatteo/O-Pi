@@ -1,6 +1,6 @@
 # Setting Up a Free Gemini API Key for O-Pi
 
-O-Pi uses your own **Google Gemini API key** so there is **no fixed monthly subscription**. Google AI Studio offers a generous **free tier** on Gemini Flash and Pro models, and you can optionally attach a billing account (credit card) so it seamlessly continues if you ever exceed the free daily or per-minute limits.
+O-Pi uses your own **Google Gemini API key** so there is **no fixed monthly subscription**. Google AI Studio offers a **free tier** on Gemini models, and you can optionally attach a Google Cloud billing account (credit card) for pay-as-you-go usage if you ever hit free rate limits.
 
 ---
 
@@ -8,33 +8,40 @@ O-Pi uses your own **Google Gemini API key** so there is **no fixed monthly subs
 
 1. Open **[Google AI Studio](https://aistudio.google.com/apikey)** in a web browser and sign in with a Google account.
 2. Click **Create API key**.
-3. Choose an existing Google Cloud project or click **Create API key in new project**.
-4. Copy the generated key (it starts with `AIza...`).
+3. Copy the generated key (it starts with `AIza...`).
 
 ---
 
-## Step 2: (Optional) Enable Pay-As-You-Go Backup
+## Step 2: Free Tier vs. Paid Tier (Are They Really Free?)
 
-By default, a new Google AI Studio key starts on the **Free Tier**:
-- No credit card is required.
-- You will never be charged.
-- If you hit a per-minute or daily limit, O-Pi simply shows a friendly message asking you to wait a moment.
-
-If you want uninterrupted access during heavy research sessions:
-1. In Google AI Studio, open **API keys** and click **Set up billing** next to your project.
-2. Link a Google Cloud billing account with a credit card.
-3. Set a comfortable monthly **budget alert** in Google Cloud Billing (for example, €5 or $5/month) so you always stay in control.
+- **Free Tier (No credit card required):**
+  - You pay **$0.00** for input and output tokens within Google's free per-minute / per-day rate limits.
+  - Trade-off: Google may use free-tier prompts/responses to improve its products (outside EEA/UK/Switzerland rules) and rate limits are tighter.
+- **Paid Tier (When you attach a credit card):**
+  - As soon as a project has billing enabled, **all** requests on that project are billed per token from the first request (not after a free allowance), with higher rate limits and no training on your data.
+  - You can set a monthly budget alert in Google Cloud Billing (e.g., €5 or $5/month).
 
 ---
 
-## Step 3: Enter the Key in O-Pi
+## Step 3: Available Models & Estimated Cost (10–20 Prompts / Day)
 
-1. Open **O-Pi**.
-2. Click **Family Setup** in the top-right corner (or press `Cmd/Ctrl + Shift + ,`).
-3. On the **AI & Files** tab, paste the key into **Gemini API Key**.
-4. Click **Test Key** to verify the connection.
-5. Choose your preferred model:
-   - **Gemini 2.5 Flash (Recommended)**: Fast, accurate, great free-tier limits, and used for voice dictation.
-   - **Gemini 2.5 Pro (Deep Math)**: Best for long mathematical derivations and proofs.
-   - **Gemini 2.5 Flash-Lite**: Highest free-tier daily quota.
-6. Click **Save & Close**.
+Assuming **10–20 prompts/day** (with typical ~1,500 input tokens + ~500 output tokens per prompt, plus ~20s voice dictation and ~45s Read Aloud via Gemini TTS per turn):
+
+| Role | Model | Paid Rate (per 1M tokens) | Est. Cost / Day (10–20 prompts) |
+|---|---|---|---|
+| **Chat / Excel (Default)** | `gemini-3.5-flash-lite` | $0.30 in / $2.50 out | **~$0.017 – $0.034 / day** (~$0.50–$1/mo) |
+| **Chat / Excel (Balanced)** | `gemini-3.8-flash` | $0.75 in / $3.75 out | **~$0.03 – $0.06 / day** (~$0.90–$1.80/mo) |
+| **Chat / Excel (Strong Math)** | `gemini-4-hydrogen` | $1.50 in / $7.50 out | **~$0.06 – $0.12 / day** (~$1.80–$3.60/mo) |
+| **Chat / Excel (Open)** | `gemma-4-31b-it` | $0.00 (Free) | **$0.00 / day** |
+| **Voice Dictation (STT)** | `gemini-3.5-flash-lite` | $0.30 in / $2.50 out | **~$0.002 / day** (included above) |
+| **Read Aloud (Gemini TTS)** | `gemini-3.8-flash-lite-tts` | $0.50 text in / $6.00 audio out | **~$0.07 – $0.14 / day** (~$2–$4/mo) |
+
+> **Tip:** If you want to keep costs near zero even on a paid account, switch **Voice Engine** in **Setup → Display & Voice** to **Built-in System Voice (Free / Offline)**, which uses your computer's native voice at $0.
+
+---
+
+## Step 4: Enter the Key in O-Pi
+
+1. Open **O-Pi** and click **Setup** in the top-right corner (`Cmd/Ctrl + Shift + ,`).
+2. Paste your key into **Google Gemini API Key** and click **Test key**.
+3. Pick your preferred model (`Gemini 3.5 Flash-Lite` or `Gemini 4 Hydrogen`) and click **Save**.

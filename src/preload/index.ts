@@ -5,6 +5,7 @@ import type {
   ChatMessage,
   MacropadAction,
   StreamEvent,
+  SynthesisResult,
   TranscriptionResult,
 } from "../shared/types.js";
 
@@ -19,6 +20,7 @@ const IPC = {
   AGENT_GET_HISTORY: "opi:agent:getHistory",
   AGENT_STREAM: "opi:agent:stream",
   VOICE_TRANSCRIBE: "opi:voice:transcribe",
+  VOICE_SYNTHESIZE: "opi:voice:synthesize",
   MACROPAD_ACTION: "opi:macropad:action",
   MACROPAD_SET_CAPTURE: "opi:macropad:setCapture",
 } as const;
@@ -34,6 +36,7 @@ export interface OpiBridge {
   newSession: () => Promise<void>;
   getHistory: () => Promise<ChatMessage[]>;
   transcribeAudio: (audioBase64: string, mimeType: string) => Promise<TranscriptionResult>;
+  synthesizeSpeech: (text: string) => Promise<SynthesisResult>;
   setMacropadCapturePaused: (paused: boolean) => Promise<void>;
   onStreamEvent: (cb: (event: StreamEvent) => void) => () => void;
   onMacropadAction: (cb: (action: MacropadAction) => void) => () => void;
@@ -51,6 +54,7 @@ const bridge: OpiBridge = {
   getHistory: () => ipcRenderer.invoke(IPC.AGENT_GET_HISTORY),
   transcribeAudio: (audioBase64, mimeType) =>
     ipcRenderer.invoke(IPC.VOICE_TRANSCRIBE, audioBase64, mimeType),
+  synthesizeSpeech: (text) => ipcRenderer.invoke(IPC.VOICE_SYNTHESIZE, text),
   setMacropadCapturePaused: (paused) => ipcRenderer.invoke(IPC.MACROPAD_SET_CAPTURE, paused),
   onStreamEvent: (cb) => {
     const handler = (_event: Electron.IpcRendererEvent, payload: StreamEvent) => cb(payload);

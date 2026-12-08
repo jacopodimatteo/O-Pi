@@ -6,10 +6,12 @@ import {
 } from "../../shared/macropad.js";
 import {
   CURATED_GEMINI_MODELS,
+  GEMINI_TTS_VOICES,
   type AppConfig,
   type KnobMode,
   type MacropadAction,
   type ThemeMode,
+  type TtsProvider,
 } from "../../shared/types.js";
 
 interface SetupModalProps {
@@ -18,7 +20,13 @@ interface SetupModalProps {
   lastMacropadHit: MacropadAction | null;
   onSave: (next: AppConfig) => Promise<void>;
   onClose: () => void;
-  onTestVoice: (rate: number, voiceName: string, lang: string) => void;
+  onTestVoice: (
+    provider: TtsProvider,
+    geminiVoice: string,
+    rate: number,
+    voiceName: string,
+    lang: string
+  ) => void;
 }
 
 type SetupTab = "ai" | "display" | "macropad";
@@ -242,23 +250,61 @@ export function SetupModal({
             </div>
 
             <div className="opi-field">
-              <label htmlFor="opi-voice">Speaking Voice</label>
+              <label htmlFor="opi-tts-provider">Voice Engine</label>
               <select
-                id="opi-voice"
+                id="opi-tts-provider"
                 className="opi-select"
-                value={draft.speechVoice}
+                value={draft.ttsProvider}
                 onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, speechVoice: e.target.value }))
+                  setDraft((prev) => ({
+                    ...prev,
+                    ttsProvider: e.target.value as TtsProvider,
+                  }))
                 }
               >
-                <option value="">System Default Voice</option>
-                {voices.map((v) => (
-                  <option key={`${v.name}-${v.lang}`} value={v.name}>
-                    {v.name} ({v.lang})
-                  </option>
-                ))}
+                <option value="gemini">Gemini AI Voice (Natural, uses API)</option>
+                <option value="system">Built-in System Voice (Free / Offline)</option>
               </select>
             </div>
+
+            {draft.ttsProvider === "gemini" ? (
+              <div className="opi-field">
+                <label htmlFor="opi-gemini-voice">Gemini Voice</label>
+                <select
+                  id="opi-gemini-voice"
+                  className="opi-select"
+                  value={draft.geminiTtsVoice}
+                  onChange={(e) =>
+                    setDraft((prev) => ({ ...prev, geminiTtsVoice: e.target.value }))
+                  }
+                >
+                  {GEMINI_TTS_VOICES.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div className="opi-field">
+                <label htmlFor="opi-voice">System Speaking Voice</label>
+                <select
+                  id="opi-voice"
+                  className="opi-select"
+                  value={draft.speechVoice}
+                  onChange={(e) =>
+                    setDraft((prev) => ({ ...prev, speechVoice: e.target.value }))
+                  }
+                >
+                  <option value="">System Default Voice</option>
+                  {voices.map((v) => (
+                    <option key={`${v.name}-${v.lang}`} value={v.name}>
+                      {v.name} ({v.lang})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <div className="opi-field">
               <label htmlFor="opi-rate">Reading Speed: {draft.speechRate.toFixed(2)}x</label>
@@ -278,7 +324,15 @@ export function SetupModal({
                 <button
                   type="button"
                   className="opi-btn"
-                  onClick={() => onTestVoice(draft.speechRate, draft.speechVoice, draft.speechLang)}
+                  onClick={() =>
+                    onTestVoice(
+                      draft.ttsProvider,
+                      draft.geminiTtsVoice,
+                      draft.speechRate,
+                      draft.speechVoice,
+                      draft.speechLang
+                    )
+                  }
                 >
                   Test voice
                 </button>

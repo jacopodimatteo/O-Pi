@@ -1,6 +1,7 @@
 import type { ApiKeyTestResult, TranscriptionResult } from "../shared/types.js";
 
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta";
+const STT_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"] as const;
 
 export async function transcribeAudioWithGemini(
   audioBase64: string,
@@ -11,7 +12,7 @@ export async function transcribeAudioWithGemini(
   if (!apiKey.trim()) {
     return {
       ok: false,
-      error: "No Gemini API key is configured. Please open Family Setup and add your Gemini API key.",
+      error: "No Gemini API key is configured. Please open Setup and add your Gemini API key.",
     };
   }
 
@@ -23,10 +24,6 @@ export async function transcribeAudioWithGemini(
   }
 
   const cleanMimeType = mimeType.split(";")[0]?.trim() || "audio/webm";
-  const url = `${GEMINI_API_BASE}/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-    apiKey.trim()
-  )}`;
-
   const prompt = [
     `Transcribe the user's spoken audio verbatim.`,
     `Language hint: ${languageHint}.`,
@@ -35,63 +32,78 @@ export async function transcribeAudioWithGemini(
     `If the audio is silent or unintelligible, return an empty string.`,
   ].join(" ");
 
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
+  const bodyJson = JSON.stringify({
+    contents: [
+      {
+        parts: [
+          { text: prompt },
           {
-            parts: [
-              { text: prompt },
-              {
-                inlineData: {
-                  mimeType: cleanMimeType,
-                  data: audioBase64,
-                },
-              },
-            ],
+            inlineData: {
+              mimeType: cleanMimeType,
+              data: audioBase64,
+            },
           },
         ],
-        generationConfig: {
-          temperature: 0,
-        },
-      }),
-    });
+      },
+    ],
+    generationConfig: {
+      temperature: 0,
+    },
+  });
 
-    if (!response.ok) {
-      const errBody = await response.text().catch(() => "");
-      if (response.status === 400 || response.status === 401 || response.status === 403) {
+  try {
+    let lastError = "Voice transcription failed.";
+    for (const model of STT_MODELS) {
+      const url = `${GEMINI_API_BASE}/models/${model}:generateContent?key=${encodeURIComponent(
+        apiKey.trim()
+      )}`;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: bodyJson,
+      });
+
+      if (response.status === 404) {
+        lastError = `Model ${model} was not found.`;
+        continue;
+      }
+
+      if (!response.ok) {
+        const errBody = await response.text().catch(() => "");
+        if (response.status === 400 || response.status === 401 || response.status === 403) {
+          return {
+            ok: false,
+            error: "Your Gemini API key appears invalid or lacks permission. Please check it in Setup.",
+          };
+        }
+        if (response.status === 429) {
+          return {
+            ok: false,
+            error: "Gemini rate limit reached for voice transcription. Please wait a few seconds and try again.",
+          };
+        }
         return {
           ok: false,
-          error: "Your Gemini API key appears invalid or lacks permission. Please check it in Family Setup.",
+          error: `Voice transcription failed (${response.status}): ${errBody.slice(0, 180)}`,
         };
       }
-      if (response.status === 429) {
-        return {
-          ok: false,
-          error: "Gemini rate limit reached for voice transcription. Please wait a few seconds and try again.",
-        };
-      }
-      return {
-        ok: false,
-        error: `Voice transcription failed (${response.status}): ${errBody.slice(0, 180)}`,
+
+      const data = (await response.json()) as {
+        candidates?: Array<{
+          content?: { parts?: Array<{ text?: string }> };
+        }>;
       };
+
+      const text =
+        data.candidates?.[0]?.content?.parts
+          ?.map((part) => part.text ?? "")
+          .join("")
+          .trim() ?? "";
+
+      return { ok: true, text };
     }
 
-    const data = (await response.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
-      }>;
-    };
-
-    const text =
-      data.candidates?.[0]?.content?.parts
-        ?.map((part) => part.text ?? "")
-        .join("")
-        .trim() ?? "";
-
-    return { ok: true, text };
+    return { ok: false, error: lastError };
   } catch (err) {
     return {
       ok: false,

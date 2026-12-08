@@ -8,6 +8,7 @@ import { ConfigStore, getDefaultConfigPath } from "./config-store.js";
 import { MacropadManager } from "./macropad.js";
 import { OpiAgentEngine } from "./pi-engine.js";
 import { testGeminiApiKey, transcribeAudioWithGemini } from "./transcription.js";
+import { synthesizeSpeechWithGemini } from "./tts.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const isDev = Boolean(process.env.VITE_DEV_SERVER_URL) || !app.isPackaged && existsSync(join(__dirname, "../../src/renderer/index.html")) && !existsSync(join(__dirname, "../renderer/index.html"));
@@ -113,6 +114,11 @@ function registerIpcHandlers(): void {
       config.geminiApiKey,
       config.speechLang
     );
+  });
+
+  ipcMain.handle(IPC.VOICE_SYNTHESIZE, async (_event, text: string) => {
+    const config = configStore.get();
+    return synthesizeSpeechWithGemini(text, config.geminiApiKey, config.geminiTtsVoice);
   });
 
   ipcMain.handle(IPC.MACROPAD_SET_CAPTURE, (_event, paused: boolean) => {
