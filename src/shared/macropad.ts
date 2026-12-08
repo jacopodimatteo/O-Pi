@@ -1,12 +1,5 @@
 import type { MacropadAction, MacropadBindings } from "./types.js";
 
-/**
- * Default shortcuts designed for a 3-key + 1-rotary-knob USB macropad
- * (such as Amazon ASIN B0GL7YG52T).
- *
- * Uses CommandOrControl+Shift+<key> so it works identically on macOS and Windows
- * without colliding with normal typing.
- */
 export const DEFAULT_MACROPAD_BINDINGS: MacropadBindings = {
   dictate: "CommandOrControl+Shift+1",
   send: "CommandOrControl+Shift+2",
@@ -26,51 +19,51 @@ export interface MacropadSlotMeta {
 export const MACROPAD_SLOTS: MacropadSlotMeta[] = [
   {
     action: "dictate",
-    hardwareLabel: "Key 1",
-    title: "Speak / Dictate",
-    description: "Start or stop voice dictation into the text box.",
+    hardwareLabel: "Taste 1",
+    title: "Sprechen / Diktieren",
+    description: "Spracheingabe in das Textfeld starten oder beenden.",
   },
   {
     action: "send",
-    hardwareLabel: "Key 2",
-    title: "Send Message",
-    description: "Send your question (or stop dictating and send immediately).",
+    hardwareLabel: "Taste 2",
+    title: "Nachricht senden",
+    description: "Frage absenden (oder Diktat beenden und sofort senden).",
   },
   {
     action: "readAloud",
-    hardwareLabel: "Key 3",
-    title: "Read Aloud / Pause",
-    description: "Read the latest answer aloud, or pause/resume playback.",
+    hardwareLabel: "Taste 3",
+    title: "Vorlesen / Pause",
+    description: "Letzte Antwort vorlesen, pausieren oder fortsetzen.",
   },
   {
     action: "knobLeft",
-    hardwareLabel: "Knob Turn Left",
-    title: "Decrease / Scroll Up",
-    description: "Scrolls up, shrinks text, or slows speech (depending on Knob Mode).",
+    hardwareLabel: "Drehknopf links",
+    title: "Verkleinern / Hochscrollen",
+    description: "Scrollt nach oben, verkleinert Text oder verlangsamt die Stimme.",
   },
   {
     action: "knobRight",
-    hardwareLabel: "Knob Turn Right",
-    title: "Increase / Scroll Down",
-    description: "Scrolls down, enlarges text, or speeds up speech (depending on Knob Mode).",
+    hardwareLabel: "Drehknopf rechts",
+    title: "Vergrößern / Runterscrollen",
+    description: "Scrollt nach unten, vergrößert Text oder beschleunigt die Stimme.",
   },
   {
     action: "knobPress",
-    hardwareLabel: "Knob Click",
-    title: "Stop Reading",
-    description: "Immediately stops Read Aloud playback.",
+    hardwareLabel: "Drehknopf drücken",
+    title: "Vorlesen stoppen",
+    description: "Beendet das Vorlesen sofort.",
   },
 ];
 
 export function formatAcceleratorForDisplay(accelerator: string, isMac = false): string {
-  if (!accelerator.trim()) return "Unassigned";
+  if (!accelerator.trim()) return "Nicht belegt";
   return accelerator
-    .replace(/CommandOrControl/gi, isMac ? "⌘" : "Ctrl")
-    .replace(/CmdOrCtrl/gi, isMac ? "⌘" : "Ctrl")
+    .replace(/CommandOrControl/gi, isMac ? "⌘" : "Strg")
+    .replace(/CmdOrCtrl/gi, isMac ? "⌘" : "Strg")
     .replace(/Command/gi, "⌘")
-    .replace(/Control/gi, "Ctrl")
-    .replace(/Shift/gi, isMac ? "⇧" : "Shift")
-    .replace(/Alt/gi, isMac ? "⌥" : "Alt")
+    .replace(/Control/gi, "Strg")
+    .replace(/\bShift\b/gi, isMac ? "⇧" : "Umschalt")
+    .replace(/\bAlt\b/gi, isMac ? "⌥" : "Alt")
     .replace(/\+/g, " + ");
 }
 

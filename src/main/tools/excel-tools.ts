@@ -3,6 +3,7 @@ import { basename, dirname, extname, isAbsolute, join, resolve } from "node:path
 import { defineTool } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import ExcelJS from "exceljs";
+import type { ExcelPreview, ExcelSheetPreview } from "../../shared/types.js";
 
 export interface InspectExcelOptions {
   sheetName?: string;
@@ -240,6 +241,49 @@ export async function editExcelWorkbook(
   return { path: absPath, backupPath, applied };
 }
 
+export async function extractExcelPreview(
+  filePath: string,
+  workspaceDir: string,
+  maxRows = 20,
+  maxCols = 10
+): Promise<ExcelPreview> {
+  const absPath = resolveTargetPath(filePath, workspaceDir);
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.readFile(absPath);
+
+  const sheets: ExcelSheetPreview[] = workbook.worksheets.map((sheet) => {
+    const totalRows = sheet.rowCount;
+    const totalCols = sheet.columnCount;
+    const rowLimit = Math.min(totalRows, maxRows);
+    const colLimit = Math.max(1, Math.min(totalCols, maxCols));
+    const rows: string[][] = [];
+
+    for (let r = 1; r <= rowLimit; r++) {
+      const row = sheet.getRow(r);
+      const cells: string[] = [];
+      for (let c = 1; c <= colLimit; c++) {
+        cells.push(formatCellValue(row.getCell(c)));
+      }
+      if (cells.some((v) => v !== "")) {
+        rows.push(cells);
+      }
+    }
+
+    return {
+      name: sheet.name,
+      rows,
+      totalRows,
+      totalCols,
+    };
+  });
+
+  return {
+    filePath: absPath,
+    fileName: basename(absPath),
+    sheets,
+  };
+}
+
 export function createOpiCustomTools(
   workspaceDir: string,
   openPathFn: (targetPath: string) => Promise<string>
@@ -260,9 +304,12 @@ export function createOpiCustomTools(
         sheetName: params.sheetName,
         maxRows: params.maxRows,
       });
+      const excelPreview = await extractExcelPreview(params.filePath, workspaceDir).catch(
+        () => undefined
+      );
       return {
         content: [{ type: "text", text: summary }],
-        details: {},
+        details: { excelPreview },
       };
     },
   });
@@ -304,6 +351,9 @@ export function createOpiCustomTools(
     }),
     async execute(_toolCallId, params) {
       const result = await editExcelWorkbook(params.filePath, workspaceDir, params.operations);
+      const excelPreview = await extractExcelPreview(result.path, workspaceDir).catch(
+        () => undefined
+      );
       const backupNote = result.backupPath ? `\nBackup saved: ${result.backupPath}` : "";
       return {
         content: [
@@ -312,7 +362,7 @@ export function createOpiCustomTools(
             text: `Updated ${result.path} (${result.applied} operations applied).${backupNote}`,
           },
         ],
-        details: result,
+        details: { ...result, excelPreview },
       };
     },
   });

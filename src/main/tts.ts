@@ -48,10 +48,10 @@ export async function synthesizeSpeechWithGemini(
   const trimmedText = text.trim();
 
   if (!trimmedKey) {
-    return { ok: false, error: "No Gemini API key configured." };
+    return { ok: false, error: "Kein Gemini-API-Schlüssel hinterlegt." };
   }
   if (!trimmedText) {
-    return { ok: false, error: "No text to read aloud." };
+    return { ok: false, error: "Kein Text zum Vorlesen vorhanden." };
   }
 
   const bodyJson = JSON.stringify({
@@ -59,7 +59,7 @@ export async function synthesizeSpeechWithGemini(
       {
         parts: [
           {
-            text: `Read the following clearly and naturally at a steady pace:\n\n${trimmedText}`,
+            text: `Lies den folgenden Text klar, ruhig und natürlich vor:\n\n${trimmedText}`,
           },
         ],
       },
@@ -98,7 +98,7 @@ export async function synthesizeSpeechWithGemini(
         if (response.status === 429) {
           return {
             ok: false,
-            error: "Gemini TTS rate limit reached; using system voice.",
+            error: "Gemini-Sprachlimit erreicht; es wird die Systemstimme verwendet.",
           };
         }
         return {

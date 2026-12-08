@@ -1,9 +1,11 @@
-import { Plus, Settings } from "lucide-react";
+import { History, Plus, Settings, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   AgentStatus,
   AppConfig,
   ChatMessage,
+  ConversationSummary,
+  ExcelPreview,
   MacropadAction,
   StreamEvent,
   ToolActivity,
@@ -16,10 +18,23 @@ import { useDictation } from "./hooks/useDictation.js";
 import { useSpeech } from "./hooks/useSpeech.js";
 
 const EXAMPLE_PROMPTS = [
-  "List the Excel spreadsheets in my folder",
-  "Check whether ∑ 1/n² converges",
-  "Create an Excel table of primes up to 100",
+  "Welche Excel-Tabellen liegen in meinem Ordner?",
+  "Prüfe, ob die Reihe ∑ 1/n² konvergiert",
+  "Erstelle eine Excel-Tabelle der Primzahlen bis 100",
 ];
+
+function formatDateLabel(ts: number): string {
+  try {
+    return new Date(ts).toLocaleDateString("de-DE", {
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return "";
+  }
+}
 
 export function App() {
   const [config, setConfig] = useState<AppConfig | null>(null);
@@ -29,7 +44,10 @@ export function App() {
   const [statusDetail, setStatusDetail] = useState<string | undefined>();
   const [streamingText, setStreamingText] = useState("");
   const [streamingActivities, setStreamingActivities] = useState<ToolActivity[]>([]);
+  const [streamingPreviews, setStreamingPreviews] = useState<ExcelPreview[]>([]);
   const [setupOpen, setSetupOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [lastMacropadHit, setLastMacropadHit] = useState<MacropadAction | null>(null);
 
@@ -52,7 +70,7 @@ export function App() {
     provider: config?.ttsProvider ?? "gemini",
     rate: config?.speechRate ?? 0.9,
     voiceName: config?.speechVoice ?? "",
-    lang: config?.speechLang ?? "en-US",
+    lang: config?.speechLang ?? "de-DE",
     onNotice: showToast,
   });
 
@@ -90,7 +108,7 @@ export function App() {
     if (el) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [messages, streamingText, streamingActivities]);
+  }, [messages, streamingText, streamingActivities, streamingPreviews]);
 
   useEffect(() => {
     return window.opi.onStreamEvent((event: StreamEvent) => {
@@ -109,16 +127,27 @@ export function App() {
               : a
           )
         );
+        if (event.excelPreview) {
+          const preview = event.excelPreview;
+          setStreamingPreviews((prev) => [
+            ...prev.filter((p) => p.filePath !== preview.filePath),
+            preview,
+          ]);
+        }
       } else if (event.type === "message_done") {
         setStreamingActivities((currentActs) => {
-          const doneMsg: ChatMessage = {
-            id: event.messageId,
-            role: "assistant",
-            text: event.fullText,
-            timestamp: Date.now(),
-            activities: currentActs.length > 0 ? currentActs : undefined,
-          };
-          setMessages((prev) => [...prev, doneMsg]);
+          setStreamingPreviews((currentPreviews) => {
+            const doneMsg: ChatMessage = {
+              id: event.messageId,
+              role: "assistant",
+              text: event.fullText,
+              timestamp: Date.now(),
+              activities: currentActs.length > 0 ? currentActs : undefined,
+              excelPreviews: currentPreviews.length > 0 ? currentPreviews : undefined,
+            };
+            setMessages((prev) => [...prev, doneMsg]);
+            return [];
+          });
           return [];
         });
         setStreamingText("");
@@ -128,6 +157,7 @@ export function App() {
       } else if (event.type === "error") {
         setStreamingText("");
         setStreamingActivities([]);
+        setStreamingPreviews([]);
         setMessages((prev) => [
           ...prev,
           {
@@ -154,7 +184,11 @@ export function App() {
   }, []);
 
   const isBusy = agentStatus === "thinking" || agentStatus === "working";
-  const hasConversation = messages.length > 0 || isBusy || streamingText.length > 0;
+  const hasConversation =
+    messages.length > 0 ||
+    isBusy ||
+    streamingText.length > 0 ||
+    streamingPreviews.length > 0;
 
   const latestAssistantText = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i--) {
@@ -177,11 +211,13 @@ export function App() {
       if (!textToSend) return;
 
       speech.stop();
+      setHistoryOpen(false);
       if (!explicitText) {
         setInputText("");
       }
       setStreamingText("");
       setStreamingActivities([]);
+      setStreamingPreviews([]);
 
       setMessages((prev) => [
         ...prev,
@@ -209,30 +245,30 @@ export function App() {
       if (action === "dictate") {
         if (!dictation.isRecording) {
           speech.stop();
-          showToast("Listening…");
+          showToast("Ich höre zu…");
         } else {
-          showToast("Stopping dictation…");
+          showToast("Aufnahme beendet…");
         }
         void dictation.toggleRecording();
       } else if (action === "send") {
         if (isBusy) {
           void window.opi.abortAgent();
-          showToast("Stopped");
+          showToast("Gestoppt");
         } else {
-          showToast("Sending…");
+          showToast("Wird gesendet…");
           void sendPrompt();
         }
       } else if (action === "readAloud") {
         if (speech.isSpeaking) {
           speech.togglePlayPause(latestAssistantText);
-          showToast(speech.isPaused ? "Resumed reading" : "Paused reading");
+          showToast(speech.isPaused ? "Vorlesen fortgesetzt" : "Vorlesen pausiert");
         } else if (latestAssistantText) {
           speech.speak(latestAssistantText);
-          showToast("Reading aloud…");
+          showToast("Wird vorgelesen…");
         }
       } else if (action === "knobPress") {
         speech.stop();
-        showToast("Stopped reading");
+        showToast("Vorlesen beendet");
       } else if (action === "knobLeft" || action === "knobRight") {
         const cfg = configRef.current;
         if (!cfg) return;
@@ -244,13 +280,13 @@ export function App() {
           const nextSize = Math.min(36, Math.max(16, cfg.fontSize + dir * 2));
           void window.opi.saveConfig({ fontSize: nextSize }).then((saved) => {
             setConfig(saved);
-            showToast(`Text size: ${saved.fontSize} pt`);
+            showToast(`Schriftgröße: ${saved.fontSize} pt`);
           });
         } else if (cfg.knobMode === "speechRate") {
           const nextRate = Math.min(1.5, Math.max(0.6, Number((cfg.speechRate + dir * 0.1).toFixed(2))));
           void window.opi.saveConfig({ speechRate: nextRate }).then((saved) => {
             setConfig(saved);
-            showToast(`Reading speed: ${saved.speechRate.toFixed(1)}x`);
+            showToast(`Tempo: ${saved.speechRate.toFixed(1)}x`);
           });
         }
       }
@@ -259,25 +295,50 @@ export function App() {
 
   const handleNewTopic = async () => {
     speech.stop();
+    setHistoryOpen(false);
     setStreamingText("");
     setStreamingActivities([]);
+    setStreamingPreviews([]);
     setMessages([]);
     await window.opi.newSession();
   };
 
+  const handleToggleHistory = async () => {
+    if (!historyOpen) {
+      const list = await window.opi.listConversations();
+      setConversations(list);
+    }
+    setHistoryOpen((o) => !o);
+  };
+
+  const handleLoadConversation = async (id: string) => {
+    speech.stop();
+    setStreamingText("");
+    setStreamingActivities([]);
+    setStreamingPreviews([]);
+    const loaded = await window.opi.loadConversation(id);
+    setMessages(loaded);
+    setHistoryOpen(false);
+  };
+
+  const handleDeleteConversation = async (id: string) => {
+    const updated = await window.opi.deleteConversation(id);
+    setConversations(updated);
+  };
+
   const statusLabel = (() => {
-    if (dictation.isRecording) return "Listening…";
-    if (dictation.isTranscribing) return "Transcribing…";
-    if (agentStatus === "working") return statusDetail ?? "Working…";
-    if (agentStatus === "thinking") return "Thinking…";
-    if (speech.isSynthesizing) return "Preparing voice…";
-    if (speech.isSpeaking) return speech.isPaused ? "Reading paused" : "Reading aloud…";
-    return "Ready";
+    if (dictation.isRecording) return "Hört zu…";
+    if (dictation.isTranscribing) return "Erkennt Sprache…";
+    if (agentStatus === "working") return statusDetail ?? "Arbeitet…";
+    if (agentStatus === "thinking") return "Denkt nach…";
+    if (speech.isSynthesizing) return "Bereitet Stimme vor…";
+    if (speech.isSpeaking) return speech.isPaused ? "Vorlesen pausiert" : "Liest vor…";
+    return "Bereit";
   })();
 
   const statusClass = dictation.isRecording
     ? "is-listening"
-    : isBusy || dictation.isTranscribing
+    : isBusy || dictation.isTranscribing || speech.isSynthesizing
     ? "is-busy"
     : "";
 
@@ -316,22 +377,78 @@ export function App() {
         </div>
 
         <div className="topbar__actions">
-          <button type="button" className="topbar__btn" onClick={handleNewTopic}>
+          <button
+            type="button"
+            className={`topbar__btn ${historyOpen ? "is-active" : ""}`}
+            onClick={() => void handleToggleHistory()}
+          >
+            <History size={15} aria-hidden="true" />
+            <span>Verlauf</span>
+          </button>
+          <button type="button" className="topbar__btn" onClick={() => void handleNewTopic()}>
             <Plus size={15} aria-hidden="true" />
-            <span>New</span>
+            <span>Neu</span>
           </button>
           <button
             type="button"
             className="topbar__btn"
             onClick={() => {
+              setHistoryOpen(false);
               setLastMacropadHit(null);
               setSetupOpen(true);
             }}
           >
             <Settings size={15} aria-hidden="true" />
-            <span>Setup</span>
+            <span>Einstellungen</span>
           </button>
         </div>
+
+        {historyOpen && (
+          <div className="history-popover" role="dialog" aria-label="Gesprächsverlauf">
+            <div className="history-popover__header">
+              <span>Frühere Gespräche</span>
+              <button
+                type="button"
+                className="topbar__btn"
+                style={{ height: 24, padding: "0 8px", fontSize: 12 }}
+                onClick={() => setHistoryOpen(false)}
+              >
+                Schließen
+              </button>
+            </div>
+            <div className="history-popover__list">
+              {conversations.length === 0 ? (
+                <div className="history-popover__empty">
+                  Noch keine gespeicherten Gespräche.
+                </div>
+              ) : (
+                conversations.map((c) => (
+                  <div key={c.id} className="history-item">
+                    <button
+                      type="button"
+                      className="history-item__main"
+                      onClick={() => void handleLoadConversation(c.id)}
+                    >
+                      <div className="history-item__title">{c.title}</div>
+                      <div className="history-item__meta">
+                        {formatDateLabel(c.updatedAt)} · {c.messageCount} Nachrichten
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      className="history-item__del"
+                      title="Gespräch löschen"
+                      aria-label="Gespräch löschen"
+                      onClick={() => void handleDeleteConversation(c.id)}
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
       </header>
 
       {!hasConversation ? (
@@ -340,8 +457,8 @@ export function App() {
             <div className="new-thread__logo" aria-hidden="true">
               π
             </div>
-            <div className="new-thread__eyebrow">O-Pi Assistant</div>
-            <h1>How can I help today?</h1>
+            <div className="new-thread__eyebrow">O-Pi Assistent</div>
+            <h1>Wie kann ich heute helfen?</h1>
           </div>
 
           <div className="new-thread__composer">{composerElement}</div>
@@ -366,6 +483,7 @@ export function App() {
               messages={messages}
               streamingText={streamingText}
               streamingActivities={streamingActivities}
+              streamingPreviews={streamingPreviews}
               isBusy={isBusy}
               onSpeakMessage={(text) => speech.speak(text)}
               containerRef={messagesRef}
@@ -387,12 +505,12 @@ export function App() {
           onSave={async (next) => {
             const saved = await window.opi.saveConfig(next);
             setConfig(saved);
-            showToast("Settings saved");
+            showToast("Einstellungen gespeichert");
           }}
           onClose={() => setSetupOpen(false)}
           onTestVoice={(provider, geminiVoice, rate, voiceName, lang) => {
             const sample =
-              "Hello! This is O-Pi. The square root of 2 is approximately 1.414.";
+              "Guten Tag! Hier ist O-Pi. Die Quadratwurzel aus zwei ist ungefähr 1,414.";
             if (provider === "gemini") {
               void window.opi.saveConfig({ geminiTtsVoice: geminiVoice, speechRate: rate }).then(() => {
                 speech.speak(sample);

@@ -44,41 +44,45 @@ export interface GeminiModelOption {
   id: string;
   label: string;
   description: string;
-  tierHint: string;
 }
 
 export const CURATED_GEMINI_MODELS: GeminiModelOption[] = [
   {
     id: "gemini-3.5-flash-lite",
-    label: "Gemini 3.5 Flash-Lite (Recommended)",
-    description: "Fast, reliable, and lowest cost for everyday research, Excel, and voice dictation.",
-    tierHint: "Free tier / $0.30 in · $2.50 out per 1M",
+    label: "Gemini 3.5 Flash-Lite (Empfohlen)",
+    description: "Schnell und zuverlässig für Alltag, Recherche und Excel.",
   },
   {
     id: "gemini-3.8-flash",
-    label: "Gemini 3.8 Flash (Balanced)",
-    description: "Stronger reasoning and tool use at a moderate price.",
-    tierHint: "Free tier / $0.75 in · $3.75 out per 1M",
+    label: "Gemini 3.8 Flash (Ausgewogen)",
+    description: "Stärkere Logik und Werkzeugnutzung für anspruchsvollere Aufgaben.",
   },
   {
     id: "gemini-4-hydrogen",
-    label: "Gemini 4 Hydrogen (Strong Math)",
-    description: "High-capability Gemini 4 model for complex mathematical proofs and derivations.",
-    tierHint: "Free tier / $1.50 in · $7.50 out per 1M",
+    label: "Gemini 4 Hydrogen (Starke Mathematik)",
+    description: "Besonders stark für mathematische Beweise, Herleitungen und komplexe Analysen.",
   },
   {
     id: "gemma-4-31b-it",
-    label: "Gemma 4 31B (Open Model)",
-    description: "Open-weight model from Google available free of charge.",
-    tierHint: "Free tier ($0/M)",
+    label: "Gemma 4 31B (Offenes Modell)",
+    description: "Offenes Google-Modell ohne Nutzungsgebühren.",
   },
 ];
 
-export type AgentStatus =
-  | "ready"
-  | "thinking"
-  | "working"
-  | "error";
+export type AgentStatus = "ready" | "thinking" | "working" | "error";
+
+export interface ExcelSheetPreview {
+  name: string;
+  rows: string[][];
+  totalRows: number;
+  totalCols: number;
+}
+
+export interface ExcelPreview {
+  filePath: string;
+  fileName: string;
+  sheets: ExcelSheetPreview[];
+}
 
 export interface ToolActivity {
   id: string;
@@ -94,14 +98,36 @@ export interface ChatMessage {
   text: string;
   timestamp: number;
   activities?: ToolActivity[];
+  excelPreviews?: ExcelPreview[];
   isError?: boolean;
+}
+
+export interface ConversationRecord {
+  id: string;
+  title: string;
+  updatedAt: number;
+  messages: ChatMessage[];
+}
+
+export interface ConversationSummary {
+  id: string;
+  title: string;
+  updatedAt: number;
+  messageCount: number;
 }
 
 export type StreamEvent =
   | { type: "status"; status: AgentStatus; detail?: string }
   | { type: "text_delta"; messageId: string; delta: string }
   | { type: "tool_start"; messageId: string; activity: ToolActivity }
-  | { type: "tool_end"; messageId: string; activityId: string; status: "done" | "error"; summary?: string }
+  | {
+      type: "tool_end";
+      messageId: string;
+      activityId: string;
+      status: "done" | "error";
+      summary?: string;
+      excelPreview?: ExcelPreview;
+    }
   | { type: "message_done"; messageId: string; fullText: string }
   | { type: "error"; message: string };
 
@@ -132,9 +158,13 @@ export const IPC = {
   AGENT_ABORT: "opi:agent:abort",
   AGENT_NEW_SESSION: "opi:agent:newSession",
   AGENT_GET_HISTORY: "opi:agent:getHistory",
+  AGENT_LIST_CONVERSATIONS: "opi:agent:listConversations",
+  AGENT_LOAD_CONVERSATION: "opi:agent:loadConversation",
+  AGENT_DELETE_CONVERSATION: "opi:agent:deleteConversation",
   AGENT_STREAM: "opi:agent:stream",
   VOICE_TRANSCRIBE: "opi:voice:transcribe",
   VOICE_SYNTHESIZE: "opi:voice:synthesize",
+  SHELL_OPEN_PATH: "opi:shell:openPath",
   MACROPAD_ACTION: "opi:macropad:action",
   MACROPAD_SET_CAPTURE: "opi:macropad:setCapture",
 } as const;

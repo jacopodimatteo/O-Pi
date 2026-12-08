@@ -1,4 +1,4 @@
-import { ArrowUp, Mic, MicOff, Pause, Play, Square } from "lucide-react";
+import { ArrowUp, Mic, MicOff, Pause, Play, Square, Volume2 } from "lucide-react";
 
 interface ComposerProps {
   inputText: string;
@@ -37,7 +37,7 @@ export function Composer({
     <div className="composer__surface">
       {isRecording && (
         <div className="composer__listening" role="status">
-          <span>Listening…</span>
+          <span>Ich höre zu…</span>
           <div className="composer__meter" aria-hidden="true">
             <div
               className="composer__meter-fill"
@@ -49,7 +49,7 @@ export function Composer({
 
       {isTranscribing && (
         <div className="composer__listening" role="status">
-          <span>Transcribing speech…</span>
+          <span>Sprache wird erkannt…</span>
         </div>
       )}
 
@@ -57,8 +57,8 @@ export function Composer({
         className="composer__textarea"
         value={inputText}
         onChange={(e) => onInputChange(e.target.value)}
-        placeholder="Ask O-Pi anything, or press Key 1 to speak…"
-        aria-label="Message O-Pi"
+        placeholder="Fragen Sie O-Pi etwas oder drücken Sie Taste 1 zum Sprechen…"
+        aria-label="Nachricht an O-Pi"
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
@@ -71,66 +71,71 @@ export function Composer({
         <div className="composer__controls">
           <button
             type="button"
-            className={`composer__pill-btn ${isRecording ? "is-recording" : ""}`}
+            className={`composer__tool-btn ${isRecording ? "is-recording" : ""}`}
             onClick={onToggleSpeak}
             disabled={isTranscribing}
+            title="Sprechen / Diktieren (Taste 1)"
           >
-            <span className="composer__key-hint">1</span>
             {isRecording ? <MicOff size={16} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />}
-            <span>{isRecording ? "Stop" : "Speak"}</span>
+            <span>{isRecording ? "Stoppen" : "Sprechen"}</span>
           </button>
 
           {isSpeaking ? (
             <>
               <button
                 type="button"
-                className="composer__pill-btn is-active"
+                className="composer__tool-btn is-active"
                 onClick={onToggleReadAloud}
+                title="Vorlesen pausieren oder fortsetzen (Taste 3)"
               >
-                <span className="composer__key-hint">3</span>
                 {isPaused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
-                <span>{isPaused ? "Resume" : "Pause"}</span>
+                <span>{isPaused ? "Fortsetzen" : "Pause"}</span>
               </button>
               <button
                 type="button"
-                className="composer__pill-btn"
+                className="composer__tool-btn"
                 onClick={onStopReading}
-                aria-label="Stop reading aloud"
+                title="Vorlesen beenden (Drehknopf drücken)"
+                aria-label="Vorlesen beenden"
               >
                 <Square size={14} aria-hidden="true" />
-                <span>Stop</span>
+                <span>Stopp</span>
               </button>
             </>
           ) : (
             <button
               type="button"
-              className="composer__pill-btn"
+              className="composer__tool-btn"
               onClick={onToggleReadAloud}
               disabled={!hasLatestAssistant}
+              title="Letzte Antwort vorlesen (Taste 3)"
             >
-              <span className="composer__key-hint">3</span>
-              <Play size={16} aria-hidden="true" />
-              <span>Read aloud</span>
+              <Volume2 size={16} aria-hidden="true" />
+              <span>Vorlesen</span>
             </button>
           )}
         </div>
 
         {isBusy ? (
-          <button type="button" className="composer__send-btn" onClick={onAbort}>
-            <span className="composer__key-hint">2</span>
+          <button
+            type="button"
+            className="composer__send-icon"
+            onClick={onAbort}
+            title="O-Pi stoppen (Taste 2)"
+            aria-label="O-Pi stoppen"
+          >
             <Square size={14} aria-hidden="true" />
-            <span>Stop</span>
           </button>
         ) : (
           <button
             type="button"
-            className="composer__send-btn"
+            className="composer__send-icon"
             onClick={onSend}
             disabled={isTranscribing || (!inputText.trim() && !isRecording)}
+            title="Nachricht senden (Taste 2)"
+            aria-label="Nachricht senden"
           >
-            <span className="composer__key-hint">2</span>
-            <ArrowUp size={16} aria-hidden="true" />
-            <span>{isRecording ? "Stop & send" : "Send"}</span>
+            <ArrowUp size={17} aria-hidden="true" />
           </button>
         )}
       </div>

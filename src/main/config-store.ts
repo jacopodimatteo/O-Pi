@@ -15,7 +15,7 @@ export function createDefaultConfig(): AppConfig {
     ttsProvider: "gemini",
     geminiTtsVoice: "Kore",
     speechVoice: "",
-    speechLang: "en-US",
+    speechLang: "de-DE",
     autoReadAloud: true,
     globalMacropadShortcuts: true,
     knobMode: "scroll",

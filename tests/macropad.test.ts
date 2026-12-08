@@ -9,7 +9,7 @@ import {
 describe("Macropad helpers", () => {
   it("formats accelerators cleanly for macOS and Windows", () => {
     expect(formatAcceleratorForDisplay("CommandOrControl+Shift+1", true)).toBe("⌘ + ⇧ + 1");
-    expect(formatAcceleratorForDisplay("CommandOrControl+Shift+1", false)).toBe("Ctrl + Shift + 1");
+    expect(formatAcceleratorForDisplay("CommandOrControl+Shift+1", false)).toBe("Strg + Umschalt + 1");
   });
 
   it("validates and normalizes partial bindings with defaults", () => {

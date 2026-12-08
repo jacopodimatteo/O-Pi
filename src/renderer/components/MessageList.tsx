@@ -1,21 +1,50 @@
-import { AlertCircle, CheckCircle2, Loader2, Volume2 } from "lucide-react";
+import { AlertCircle, Check, Loader2, Volume2 } from "lucide-react";
 import type { RefObject } from "react";
-import type { ChatMessage, ToolActivity } from "../../shared/types.js";
+import type { ChatMessage, ExcelPreview, ToolActivity } from "../../shared/types.js";
+import { ExcelPreviewCard } from "./ExcelPreviewCard.js";
 import { MathMarkdown } from "./MathMarkdown.js";
 
 interface MessageListProps {
   messages: ChatMessage[];
   streamingText: string;
   streamingActivities: ToolActivity[];
+  streamingPreviews: ExcelPreview[];
   isBusy: boolean;
   onSpeakMessage: (text: string) => void;
   containerRef: RefObject<HTMLDivElement | null>;
+}
+
+function ToolRows({ activities }: { activities: ToolActivity[] }) {
+  return (
+    <div className="timeline-tools-list">
+      {activities.map((act) => (
+        <div
+          key={act.id}
+          className={`timeline-tool-row ${
+            act.status === "running" ? "is-running" : act.status === "error" ? "is-error" : ""
+          }`}
+        >
+          <span className="timeline-tool-row__glyph" aria-hidden="true">
+            {act.status === "running" ? (
+              <Loader2 size={14} />
+            ) : act.status === "error" ? (
+              <AlertCircle size={14} />
+            ) : (
+              <Check size={14} />
+            )}
+          </span>
+          <span className="timeline-tool-row__label">{act.summary}</span>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export function MessageList({
   messages,
   streamingText,
   streamingActivities,
+  streamingPreviews,
   isBusy,
   onSpeakMessage,
   containerRef,
@@ -36,21 +65,15 @@ export function MessageList({
               className={`timeline-item--assistant ${msg.isError ? "timeline-item--error" : ""}`}
             >
               {msg.activities && msg.activities.length > 0 && (
-                <div className="timeline-item__tools">
-                  {msg.activities.map((act) => (
-                    <span key={act.id} className="timeline-tool">
-                      {act.status === "error" ? (
-                        <AlertCircle size={14} aria-hidden="true" />
-                      ) : (
-                        <CheckCircle2 size={14} aria-hidden="true" />
-                      )}
-                      {act.summary}
-                    </span>
-                  ))}
-                </div>
+                <ToolRows activities={msg.activities} />
               )}
 
               <MathMarkdown content={msg.text} />
+
+              {msg.excelPreviews &&
+                msg.excelPreviews.map((preview) => (
+                  <ExcelPreviewCard key={preview.filePath} preview={preview} />
+                ))}
 
               {msg.text.trim() && (
                 <div className="timeline-item__actions">
@@ -60,7 +83,7 @@ export function MessageList({
                     onClick={() => onSpeakMessage(msg.text)}
                   >
                     <Volume2 size={14} aria-hidden="true" />
-                    <span>Read aloud</span>
+                    <span>Vorlesen</span>
                   </button>
                 </div>
               )}
@@ -68,30 +91,19 @@ export function MessageList({
           )
         )}
 
-        {(isBusy || streamingText || streamingActivities.length > 0) && (
+        {(isBusy || streamingText || streamingActivities.length > 0 || streamingPreviews.length > 0) && (
           <article className="timeline-item--assistant">
-            {streamingActivities.length > 0 && (
-              <div className="timeline-item__tools">
-                {streamingActivities.map((act) => (
-                  <span key={act.id} className="timeline-tool">
-                    {act.status === "running" ? (
-                      <Loader2 size={14} aria-hidden="true" />
-                    ) : act.status === "error" ? (
-                      <AlertCircle size={14} aria-hidden="true" />
-                    ) : (
-                      <CheckCircle2 size={14} aria-hidden="true" />
-                    )}
-                    {act.summary}
-                  </span>
-                ))}
-              </div>
-            )}
+            {streamingActivities.length > 0 && <ToolRows activities={streamingActivities} />}
 
             {streamingText ? (
               <MathMarkdown content={streamingText} />
             ) : (
-              <p style={{ color: "var(--muted)", margin: 0 }}>Thinking…</p>
+              <p style={{ color: "var(--muted)", margin: 0 }}>Denkt nach…</p>
             )}
+
+            {streamingPreviews.map((preview) => (
+              <ExcelPreviewCard key={preview.filePath} preview={preview} />
+            ))}
           </article>
         )}
       </div>

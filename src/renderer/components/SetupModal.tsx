@@ -83,12 +83,12 @@ export function SetupModal({
   const isCuratedModel = CURATED_GEMINI_MODELS.some((m) => m.id === draft.modelId);
 
   return (
-    <div className="opi-modal-backdrop" role="dialog" aria-modal="true" aria-label="Setup">
+    <div className="opi-modal-backdrop" role="dialog" aria-modal="true" aria-label="Einstellungen">
       <div className="opi-modal">
         <div className="opi-modal-header">
-          <h2>Setup</h2>
+          <h2>Einstellungen</h2>
           <button type="button" className="opi-btn" onClick={onClose}>
-            Close
+            Schließen
           </button>
         </div>
 
@@ -100,7 +100,7 @@ export function SetupModal({
             className={`opi-tab ${tab === "ai" ? "is-active" : ""}`}
             onClick={() => setTab("ai")}
           >
-            AI & Files
+            KI & Ordner
           </button>
           <button
             type="button"
@@ -109,7 +109,7 @@ export function SetupModal({
             className={`opi-tab ${tab === "display" ? "is-active" : ""}`}
             onClick={() => setTab("display")}
           >
-            Display & Voice
+            Anzeige & Stimme
           </button>
           <button
             type="button"
@@ -118,14 +118,14 @@ export function SetupModal({
             className={`opi-tab ${tab === "macropad" ? "is-active" : ""}`}
             onClick={() => setTab("macropad")}
           >
-            Macropad
+            Tastenfeld
           </button>
         </div>
 
         {tab === "ai" && (
           <div>
             <div className="opi-field">
-              <label htmlFor="opi-api-key">Google Gemini API Key</label>
+              <label htmlFor="opi-api-key">Google Gemini API-Schlüssel</label>
               <div className="opi-row">
                 <input
                   id="opi-api-key"
@@ -142,7 +142,7 @@ export function SetupModal({
                   className="opi-btn"
                   onClick={() => setShowKey((s) => !s)}
                 >
-                  {showKey ? "Hide" : "Show"}
+                  {showKey ? "Verbergen" : "Anzeigen"}
                 </button>
                 <button
                   type="button"
@@ -150,7 +150,7 @@ export function SetupModal({
                   onClick={handleTestKey}
                   disabled={testingKey}
                 >
-                  {testingKey ? "Testing…" : "Test key"}
+                  {testingKey ? "Prüfe…" : "Schlüssel testen"}
                 </button>
               </div>
               {keyStatus && (
@@ -159,7 +159,7 @@ export function SetupModal({
                 </small>
               )}
               <small>
-                Free-tier API keys are available at{" "}
+                Kostenlose API-Schlüssel gibt es unter{" "}
                 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">
                   aistudio.google.com/apikey
                 </a>
@@ -168,7 +168,7 @@ export function SetupModal({
             </div>
 
             <div className="opi-field">
-              <label htmlFor="opi-model-select">Gemini Model</label>
+              <label htmlFor="opi-model-select">Gemini-Modell</label>
               <select
                 id="opi-model-select"
                 className="opi-select"
@@ -182,19 +182,19 @@ export function SetupModal({
               >
                 {CURATED_GEMINI_MODELS.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.label} — {m.tierHint}
+                    {m.label}
                   </option>
                 ))}
-                {!isCuratedModel && <option value="__custom__">Custom ({draft.modelId})</option>}
+                {!isCuratedModel && <option value="__custom__">Benutzerdefiniert ({draft.modelId})</option>}
               </select>
               <small>
                 {CURATED_GEMINI_MODELS.find((m) => m.id === draft.modelId)?.description ??
-                  "Custom Gemini model ID."}
+                  "Benutzerdefiniertes Gemini-Modell."}
               </small>
             </div>
 
             <div className="opi-field">
-              <label htmlFor="opi-workspace">Research & Documents Folder</label>
+              <label htmlFor="opi-workspace">Arbeits- & Dokumentenordner</label>
               <div className="opi-row">
                 <input
                   id="opi-workspace"
@@ -206,11 +206,11 @@ export function SetupModal({
                   }
                 />
                 <button type="button" className="opi-btn" onClick={handlePickWorkspace}>
-                  Browse…
+                  Auswählen…
                 </button>
               </div>
               <small>
-                O-Pi starts here when inspecting Excel spreadsheets, notes, and research files.
+                Hier sucht O-Pi nach Excel-Tabellen, Notizen und Forschungsdateien.
               </small>
             </div>
           </div>
@@ -219,7 +219,7 @@ export function SetupModal({
         {tab === "display" && (
           <div>
             <div className="opi-field">
-              <label htmlFor="opi-theme">Appearance</label>
+              <label htmlFor="opi-theme">Erscheinungsbild</label>
               <select
                 id="opi-theme"
                 className="opi-select"
@@ -228,13 +228,13 @@ export function SetupModal({
                   setDraft((prev) => ({ ...prev, theme: e.target.value as ThemeMode }))
                 }
               >
-                <option value="light">Light (Default)</option>
-                <option value="dark">Dark</option>
+                <option value="light">Hell (Standard)</option>
+                <option value="dark">Dunkel</option>
               </select>
             </div>
 
             <div className="opi-field">
-              <label htmlFor="opi-fontsize">Text Size: {draft.fontSize} pt</label>
+              <label htmlFor="opi-fontsize">Schriftgröße: {draft.fontSize} pt</label>
               <input
                 id="opi-fontsize"
                 type="range"
@@ -250,7 +250,7 @@ export function SetupModal({
             </div>
 
             <div className="opi-field">
-              <label htmlFor="opi-tts-provider">Voice Engine</label>
+              <label htmlFor="opi-tts-provider">Vorlese-Stimme</label>
               <select
                 id="opi-tts-provider"
                 className="opi-select"
@@ -262,14 +262,14 @@ export function SetupModal({
                   }))
                 }
               >
-                <option value="gemini">Gemini AI Voice (Natural, uses API)</option>
-                <option value="system">Built-in System Voice (Free / Offline)</option>
+                <option value="gemini">Gemini KI-Stimme (Natürlich)</option>
+                <option value="system">Systemstimme (Offline)</option>
               </select>
             </div>
 
             {draft.ttsProvider === "gemini" ? (
               <div className="opi-field">
-                <label htmlFor="opi-gemini-voice">Gemini Voice</label>
+                <label htmlFor="opi-gemini-voice">Gemini-Stimme</label>
                 <select
                   id="opi-gemini-voice"
                   className="opi-select"
@@ -287,7 +287,7 @@ export function SetupModal({
               </div>
             ) : (
               <div className="opi-field">
-                <label htmlFor="opi-voice">System Speaking Voice</label>
+                <label htmlFor="opi-voice">Systemstimme</label>
                 <select
                   id="opi-voice"
                   className="opi-select"
@@ -296,7 +296,7 @@ export function SetupModal({
                     setDraft((prev) => ({ ...prev, speechVoice: e.target.value }))
                   }
                 >
-                  <option value="">System Default Voice</option>
+                  <option value="">Standard-Systemstimme</option>
                   {voices.map((v) => (
                     <option key={`${v.name}-${v.lang}`} value={v.name}>
                       {v.name} ({v.lang})
@@ -307,7 +307,7 @@ export function SetupModal({
             )}
 
             <div className="opi-field">
-              <label htmlFor="opi-rate">Reading Speed: {draft.speechRate.toFixed(2)}x</label>
+              <label htmlFor="opi-rate">Vorlesegeschwindigkeit: {draft.speechRate.toFixed(2)}x</label>
               <div className="opi-row">
                 <input
                   id="opi-rate"
@@ -334,13 +334,13 @@ export function SetupModal({
                     )
                   }
                 >
-                  Test voice
+                  Stimme testen
                 </button>
               </div>
             </div>
 
             <div className="opi-field">
-              <label htmlFor="opi-lang">Dictation & Speech Language</label>
+              <label htmlFor="opi-lang">Sprache für Diktat & Vorlesen</label>
               <input
                 id="opi-lang"
                 className="opi-input"
@@ -350,7 +350,7 @@ export function SetupModal({
                   setDraft((prev) => ({ ...prev, speechLang: e.target.value }))
                 }
               />
-              <small>Examples: en-US, en-GB, it-IT, de-DE, fr-FR</small>
+              <small>Beispiele: de-DE, en-US, en-GB, fr-FR</small>
             </div>
 
             <div className="opi-field">
@@ -362,7 +362,7 @@ export function SetupModal({
                     setDraft((prev) => ({ ...prev, autoReadAloud: e.target.checked }))
                   }
                 />
-                <span>Automatically read O-Pi&apos;s answers aloud when finished</span>
+                <span>Antworten von O-Pi automatisch vorlesen</span>
               </label>
             </div>
           </div>
@@ -371,7 +371,7 @@ export function SetupModal({
         {tab === "macropad" && (
           <div>
             <div className="opi-field">
-              <label htmlFor="opi-knob-mode">Rotary Knob Mode</label>
+              <label htmlFor="opi-knob-mode">Funktion des Drehknopfs</label>
               <select
                 id="opi-knob-mode"
                 className="opi-select"
@@ -380,9 +380,9 @@ export function SetupModal({
                   setDraft((prev) => ({ ...prev, knobMode: e.target.value as KnobMode }))
                 }
               >
-                <option value="scroll">Scroll Conversation Up / Down</option>
-                <option value="fontSize">Adjust Text Size Larger / Smaller</option>
-                <option value="speechRate">Adjust Reading Speed Faster / Slower</option>
+                <option value="scroll">Unterhaltung hoch / runter scrollen</option>
+                <option value="fontSize">Schriftgröße größer / kleiner</option>
+                <option value="speechRate">Vorlesegeschwindigkeit schneller / langsamer</option>
               </select>
             </div>
 
@@ -399,14 +399,14 @@ export function SetupModal({
                   }
                 />
                 <span>
-                  Enable global shortcuts (pressing Key 1–3 brings O-Pi to the front from any app)
+                  Globale Kurzbefehle aktivieren (holt O-Pi beim Tastendruck in den Vordergrund)
                 </span>
               </label>
             </div>
 
             <p style={{ margin: "8px 0 10px", fontSize: 13, color: "var(--muted)" }}>
-              <strong>Live Macropad Tester:</strong> Press a button or turn the knob on your USB
-              macropad to see it highlight below.
+              <strong>Live-Test:</strong> Drücken Sie eine Taste oder drehen Sie den Knopf am
+              USB-Tastenfeld, um die Belegung zu prüfen.
             </p>
 
             <div className="opi-macropad-grid">
@@ -426,7 +426,7 @@ export function SetupModal({
                     </div>
                     <input
                       className="opi-input"
-                      aria-label={`${slot.hardwareLabel} shortcut`}
+                      aria-label={`${slot.hardwareLabel} Kurzbefehl`}
                       value={draft.macropad[slot.action]}
                       onChange={(e) =>
                         setDraft((prev) => ({
@@ -454,7 +454,7 @@ export function SetupModal({
                   }))
                 }
               >
-                Reset defaults
+                Standardwerte wiederherstellen
               </button>
             </div>
           </div>
@@ -462,7 +462,7 @@ export function SetupModal({
 
         <div className="opi-modal-footer">
           <button type="button" className="opi-btn" onClick={onClose}>
-            Cancel
+            Abbrechen
           </button>
           <button
             type="button"
@@ -470,7 +470,7 @@ export function SetupModal({
             onClick={handleSave}
             disabled={saving}
           >
-            {saving ? "Saving…" : "Save"}
+            {saving ? "Speichern…" : "Speichern"}
           </button>
         </div>
       </div>

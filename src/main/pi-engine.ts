@@ -9,7 +9,15 @@ import {
   SessionManager,
   SettingsManager,
 } from "@earendil-works/pi-coding-agent";
-import type { AppConfig, ChatMessage, StreamEvent, ToolActivity } from "../shared/types.js";
+import type {
+  AppConfig,
+  ChatMessage,
+  ConversationSummary,
+  ExcelPreview,
+  StreamEvent,
+  ToolActivity,
+} from "../shared/types.js";
+import { ConversationStore, getDefaultConversationsPath } from "./conversation-store.js";
 import { buildSystemPrompt } from "./system-prompt.js";
 import { createOpiCustomTools } from "./tools/excel-tools.js";
 
@@ -24,28 +32,28 @@ function summarizeToolStart(toolName: string, args: Record<string, unknown> | un
       return {
         id,
         toolName,
-        summary: target ? `Inspecting spreadsheet: ${target}` : "Inspecting spreadsheet…",
+        summary: target ? `Prüfe Tabelle ${target}…` : "Prüfe Tabelle…",
         status: "running",
       };
     case "edit_excel":
       return {
         id,
         toolName,
-        summary: target ? `Updating spreadsheet: ${target}` : "Updating spreadsheet…",
+        summary: target ? `Bearbeite Tabelle ${target}…` : "Bearbeite Tabelle…",
         status: "running",
       };
     case "open_file_on_screen":
       return {
         id,
         toolName,
-        summary: target ? `Opening ${target} on screen…` : "Opening file on screen…",
+        summary: target ? `Öffne ${target}…` : "Öffne Datei…",
         status: "running",
       };
     case "read":
       return {
         id,
         toolName,
-        summary: target ? `Reading ${target}…` : "Reading file…",
+        summary: target ? `Lese ${target}…` : "Lese Datei…",
         status: "running",
       };
     case "write":
@@ -53,14 +61,14 @@ function summarizeToolStart(toolName: string, args: Record<string, unknown> | un
       return {
         id,
         toolName,
-        summary: target ? `Updating ${target}…` : "Updating file…",
+        summary: target ? `Schreibe ${target}…` : "Schreibe Datei…",
         status: "running",
       };
     case "bash":
       return {
         id,
         toolName,
-        summary: "Running calculation / command…",
+        summary: "Führe Berechnung aus…",
         detail: typeof args?.command === "string" ? args.command : undefined,
         status: "running",
       };
@@ -68,7 +76,7 @@ function summarizeToolStart(toolName: string, args: Record<string, unknown> | un
       return {
         id,
         toolName,
-        summary: `Running ${toolName}…`,
+        summary: `Führe ${toolName} aus…`,
         status: "running",
       };
   }
@@ -76,22 +84,22 @@ function summarizeToolStart(toolName: string, args: Record<string, unknown> | un
 
 function summarizeToolDone(toolName: string, existingSummary: string, isError: boolean): string {
   if (isError) {
-    return existingSummary.replace(/…$/, "") + " (failed)";
+    return existingSummary.replace(/…$/, "") + " (fehlgeschlagen)";
   }
   switch (toolName) {
     case "inspect_excel":
-      return existingSummary.replace("Inspecting", "Inspected").replace(/…$/, "");
+      return existingSummary.replace("Prüfe", "Tabelle geprüft:").replace(/…$/, "");
     case "edit_excel":
-      return existingSummary.replace("Updating", "Updated").replace(/…$/, "");
+      return existingSummary.replace("Bearbeite", "Tabelle aktualisiert:").replace(/…$/, "");
     case "open_file_on_screen":
-      return existingSummary.replace("Opening", "Opened").replace(/…$/, "");
+      return existingSummary.replace("Öffne", "Geöffnet:").replace(/…$/, "");
     case "read":
-      return existingSummary.replace("Reading", "Read").replace(/…$/, "");
+      return existingSummary.replace("Lese", "Gelesen:").replace(/…$/, "");
     case "write":
     case "edit":
-      return existingSummary.replace("Updating", "Updated").replace(/…$/, "");
+      return existingSummary.replace("Schreibe", "Aktualisiert:").replace(/…$/, "");
     case "bash":
-      return "Completed calculation";
+      return "Berechnung abgeschlossen";
     default:
       return existingSummary.replace(/…$/, "");
   }
@@ -100,21 +108,29 @@ function summarizeToolDone(toolName: string, existingSummary: string, isError: b
 function friendlyErrorMessage(raw: string): string {
   const lower = raw.toLowerCase();
   if (lower.includes("api key") || lower.includes("401") || lower.includes("403") || lower.includes("permission")) {
-    return "Your Gemini API key could not be verified. Please open Family Setup and check your key.";
+    return "Der Gemini-API-Schlüssel konnte nicht überprüft werden. Bitte prüfen Sie ihn in den Einstellungen.";
   }
   if (lower.includes("429") || lower.includes("quota") || lower.includes("rate limit")) {
-    return "Google Gemini's free-tier rate limit was reached for a moment. Please wait 15–30 seconds and try again.";
+    return "Das Gemini-Anfragelimit wurde kurzzeitig erreicht. Bitte warten Sie 15–30 Sekunden und versuchen Sie es erneut.";
   }
   if (lower.includes("network") || lower.includes("fetch") || lower.includes("enotfound")) {
-    return "Could not reach Google Gemini. Please check your internet connection and try again.";
+    return "Keine Verbindung zu Google Gemini. Bitte prüfen Sie die Internetverbindung.";
   }
   return raw;
+}
+
+function deriveTitle(messages: ChatMessage[]): string {
+  const firstUser = messages.find((m) => m.role === "user" && m.text.trim());
+  if (!firstUser) return "Neues Gespräch";
+  const singleLine = firstUser.text.replace(/\s+/g, " ").trim();
+  return singleLine.length > 52 ? singleLine.slice(0, 51) + "…" : singleLine;
 }
 
 export class OpiAgentEngine {
   private readonly userDataDir: string;
   private readonly openPathFn: (targetPath: string) => Promise<string>;
   private readonly emitStream: (event: StreamEvent) => void;
+  private readonly conversationStore: ConversationStore;
 
   private session: AgentSession | null = null;
   private unsubscribe: (() => void) | null = null;
@@ -122,7 +138,10 @@ export class OpiAgentEngine {
   private activeMessageId: string | null = null;
   private activeText = "";
   private toolCallMap = new Map<string, ToolActivity>();
+  private activeExcelPreviews: ExcelPreview[] = [];
+  private currentConversationId: string = `conv-${Date.now()}`;
   private history: ChatMessage[] = [];
+  private restoredContextPreamble = "";
 
   constructor(
     userDataDir: string,
@@ -132,15 +151,57 @@ export class OpiAgentEngine {
     this.userDataDir = userDataDir;
     this.openPathFn = openPathFn;
     this.emitStream = emitStream;
+    this.conversationStore = new ConversationStore(getDefaultConversationsPath(userDataDir));
   }
 
   getHistory(): ChatMessage[] {
     return [...this.history];
   }
 
-  async newSession(config: AppConfig): Promise<void> {
+  listConversations(): ConversationSummary[] {
+    return this.conversationStore.list();
+  }
+
+  async loadConversation(id: string, config: AppConfig): Promise<ChatMessage[]> {
+    const record = this.conversationStore.get(id);
+    if (!record) return this.getHistory();
+
     await this.disposeSession();
+    this.currentConversationId = record.id;
+    this.history = [...record.messages];
+
+    // Provide concise transcript context so follow-up questions continue naturally
+    const recent = record.messages
+      .slice(-8)
+      .map((m) => `${m.role === "user" ? "Nutzer" : "O-Pi"}: ${m.text.slice(0, 600)}`)
+      .join("\n\n");
+    this.restoredContextPreamble = recent
+      ? `[Bisheriger Gesprächsverlauf zur Orientierung:]\n${recent}\n\n[Neue Nachricht des Nutzers:]\n`
+      : "";
+
+    if (config.geminiApiKey.trim()) {
+      await this.ensureSession(config);
+    }
+    this.emitStream({ type: "status", status: "ready" });
+    return this.getHistory();
+  }
+
+  deleteConversation(id: string): ConversationSummary[] {
+    this.conversationStore.delete(id);
+    if (this.currentConversationId === id) {
+      this.currentConversationId = `conv-${Date.now()}`;
+      this.history = [];
+      this.restoredContextPreamble = "";
+    }
+    return this.conversationStore.list();
+  }
+
+  async newSession(config: AppConfig): Promise<void> {
+    this.saveCurrentConversation();
+    await this.disposeSession();
+    this.currentConversationId = `conv-${Date.now()}`;
     this.history = [];
+    this.restoredContextPreamble = "";
     if (config.geminiApiKey.trim()) {
       await this.ensureSession(config);
     }
@@ -161,7 +222,7 @@ export class OpiAgentEngine {
     if (!config.geminiApiKey.trim()) {
       this.emitStream({
         type: "error",
-        message: "No Gemini API key is set yet. Please open Family Setup to add your free Gemini API key.",
+        message: "Noch kein Gemini-API-Schlüssel hinterlegt. Bitte öffnen Sie „Einstellungen“.",
       });
       return;
     }
@@ -173,20 +234,28 @@ export class OpiAgentEngine {
       timestamp: Date.now(),
     };
     this.history.push(userMsg);
+    this.saveCurrentConversation();
 
     const assistantMsgId = `assistant-${Date.now()}`;
     this.activeMessageId = assistantMsgId;
     this.activeText = "";
     this.toolCallMap.clear();
+    this.activeExcelPreviews = [];
 
     this.emitStream({ type: "status", status: "thinking" });
 
     try {
       const session = await this.ensureSession(config);
-      await session.prompt(trimmed);
+      const promptText = this.restoredContextPreamble
+        ? `${this.restoredContextPreamble}${trimmed}`
+        : trimmed;
+      this.restoredContextPreamble = "";
+
+      await session.prompt(promptText);
 
       const finalText = this.activeText.trim() || session.getLastAssistantText()?.trim() || "";
       const activities = Array.from(this.toolCallMap.values());
+      const excelPreviews = [...this.activeExcelPreviews];
 
       if (finalText) {
         this.history.push({
@@ -195,7 +264,9 @@ export class OpiAgentEngine {
           text: finalText,
           timestamp: Date.now(),
           activities: activities.length > 0 ? activities : undefined,
+          excelPreviews: excelPreviews.length > 0 ? excelPreviews : undefined,
         });
+        this.saveCurrentConversation();
         this.emitStream({
           type: "message_done",
           messageId: assistantMsgId,
@@ -212,6 +283,7 @@ export class OpiAgentEngine {
         timestamp: Date.now(),
         isError: true,
       });
+      this.saveCurrentConversation();
       this.emitStream({ type: "error", message });
       this.emitStream({ type: "status", status: "error", detail: message });
     } finally {
@@ -220,7 +292,18 @@ export class OpiAgentEngine {
   }
 
   async dispose(): Promise<void> {
+    this.saveCurrentConversation();
     await this.disposeSession();
+  }
+
+  private saveCurrentConversation(): void {
+    if (this.history.length === 0) return;
+    this.conversationStore.upsert({
+      id: this.currentConversationId,
+      title: deriveTitle(this.history),
+      updatedAt: Date.now(),
+      messages: this.history,
+    });
   }
 
   private async disposeSession(): Promise<void> {
@@ -261,7 +344,7 @@ export class OpiAgentEngine {
       modelRuntime.getModels("google")[0];
 
     if (!model) {
-      throw new Error(`Could not find Gemini model "${config.modelId}" in Pi model registry.`);
+      throw new Error(`Gemini-Modell "${config.modelId}" nicht gefunden.`);
     }
 
     const settingsManager = SettingsManager.inMemory({
@@ -343,12 +426,25 @@ export class OpiAgentEngine {
         prev.summary = nextSummary;
         prev.status = nextStatus;
       }
+
+      const details = (event.result as { details?: { excelPreview?: ExcelPreview } } | undefined)
+        ?.details;
+      const excelPreview = !event.isError ? details?.excelPreview : undefined;
+      if (excelPreview) {
+        // Keep latest preview per filePath
+        this.activeExcelPreviews = [
+          ...this.activeExcelPreviews.filter((p) => p.filePath !== excelPreview.filePath),
+          excelPreview,
+        ];
+      }
+
       this.emitStream({
         type: "tool_end",
         messageId: msgId,
         activityId: prev?.id ?? event.toolCallId,
         status: nextStatus,
         summary: nextSummary,
+        excelPreview,
       });
       this.emitStream({ type: "status", status: "thinking" });
     }

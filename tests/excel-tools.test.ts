@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   editExcelWorkbook,
+  extractExcelPreview,
   inspectExcelWorkbook,
 } from "../src/main/tools/excel-tools.js";
 
@@ -54,5 +55,10 @@ describe("Excel tools", () => {
 
     const reInspected = await inspectExcelWorkbook(filePath, dir);
     expect(reInspected).toContain("B3: 0.5");
+
+    const preview = await extractExcelPreview(filePath, dir);
+    expect(preview.fileName).toBe("research.xlsx");
+    expect(preview.sheets[0]?.name).toBe("Series");
+    expect(preview.sheets[0]?.rows[0]).toEqual(["n", "Value"]);
   });
 });

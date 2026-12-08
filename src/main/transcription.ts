@@ -7,19 +7,19 @@ export async function transcribeAudioWithGemini(
   audioBase64: string,
   mimeType: string,
   apiKey: string,
-  languageHint = "en-US"
+  languageHint = "de-DE"
 ): Promise<TranscriptionResult> {
   if (!apiKey.trim()) {
     return {
       ok: false,
-      error: "No Gemini API key is configured. Please open Setup and add your Gemini API key.",
+      error: "Kein Gemini-API-Schlüssel hinterlegt. Bitte unter „Einstellungen“ eintragen.",
     };
   }
 
   if (!audioBase64.trim()) {
     return {
       ok: false,
-      error: "No audio was captured. Please try speaking again.",
+      error: "Es wurde kein Ton aufgenommen. Bitte versuchen Sie es erneut.",
     };
   }
 
@@ -73,18 +73,18 @@ export async function transcribeAudioWithGemini(
         if (response.status === 400 || response.status === 401 || response.status === 403) {
           return {
             ok: false,
-            error: "Your Gemini API key appears invalid or lacks permission. Please check it in Setup.",
+            error: "Der Gemini-API-Schlüssel ist ungültig oder hat keine Berechtigung.",
           };
         }
         if (response.status === 429) {
           return {
             ok: false,
-            error: "Gemini rate limit reached for voice transcription. Please wait a few seconds and try again.",
+            error: "Das Gemini-Anfragelimit wurde kurzzeitig erreicht. Bitte warten Sie einen Moment.",
           };
         }
         return {
           ok: false,
-          error: `Voice transcription failed (${response.status}): ${errBody.slice(0, 180)}`,
+          error: `Spracherkennung fehlgeschlagen (${response.status}): ${errBody.slice(0, 180)}`,
         };
       }
 
@@ -124,12 +124,12 @@ export async function testGeminiApiKey(apiKey: string): Promise<ApiKeyTestResult
     const url = `${GEMINI_API_BASE}/models?key=${encodeURIComponent(trimmed)}`;
     const response = await fetch(url, { method: "GET" });
     if (response.ok) {
-      return { ok: true, message: "API key is valid and connected to Google Gemini." };
+      return { ok: true, message: "API-Schlüssel ist gültig und mit Google Gemini verbunden." };
     }
     if (response.status === 400 || response.status === 401 || response.status === 403) {
-      return { ok: false, message: "Invalid API key. Please double-check the key from Google AI Studio." };
+      return { ok: false, message: "Ungültiger API-Schlüssel. Bitte prüfen Sie den Schlüssel in Google AI Studio." };
     }
-    return { ok: false, message: `Gemini returned status ${response.status}.` };
+    return { ok: false, message: `Gemini antwortete mit Status ${response.status}.` };
   } catch (err) {
     return {
       ok: false,

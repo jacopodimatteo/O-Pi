@@ -106,6 +106,20 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle(IPC.AGENT_GET_HISTORY, () => agentEngine.getHistory());
 
+  ipcMain.handle(IPC.AGENT_LIST_CONVERSATIONS, () => agentEngine.listConversations());
+
+  ipcMain.handle(IPC.AGENT_LOAD_CONVERSATION, async (_event, id: string) => {
+    return agentEngine.loadConversation(id, configStore.get());
+  });
+
+  ipcMain.handle(IPC.AGENT_DELETE_CONVERSATION, (_event, id: string) => {
+    return agentEngine.deleteConversation(id);
+  });
+
+  ipcMain.handle(IPC.SHELL_OPEN_PATH, async (_event, targetPath: string) => {
+    return shell.openPath(targetPath);
+  });
+
   ipcMain.handle(IPC.VOICE_TRANSCRIBE, async (_event, audioBase64: string, mimeType: string) => {
     const config = configStore.get();
     return transcribeAudioWithGemini(

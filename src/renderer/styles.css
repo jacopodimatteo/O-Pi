@@ -1,7 +1,7 @@
 /* =============================================================================
- * O-Pi Design System — derived directly from pi-gui (tokens, base, topbar,
- * new-thread, timeline, composer, and modal surfaces), stripped of all
- * developer chrome and scaled for comfortable reading via --opi-font-size.
+ * O-Pi Design System — derived from pi-gui, stripped to essentials,
+ * with quiet single-line tool rows, flat composer controls, inline Excel
+ * spreadsheet preview, and conversation history popover.
  * ========================================================================== */
 
 :root {
@@ -11,7 +11,6 @@
     ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "Consolas", monospace;
 
-  /* ---- Light palette (pi-gui Default Light) ---- */
   --main: #ffffff;
   --surface: #ffffff;
   --surface-muted: #f5f5f4;
@@ -32,17 +31,8 @@
 
   --shadow-sm: 0 2px 8px rgba(40, 40, 37, 0.04);
   --shadow-md: 0 8px 24px rgba(40, 40, 37, 0.08);
-  --shadow-lg: 0 16px 48px rgba(40, 40, 37, 0.12);
   --shadow-xl: 0 32px 80px rgba(40, 40, 37, 0.16);
   --scrim: rgba(40, 40, 37, 0.22);
-
-  /* ---- Spacing & Radii ---- */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
 
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -51,23 +41,18 @@
   --radius-composer: 12px;
   --radius-pill: 999px;
 
-  /* ---- Motion ---- */
   --motion-fast: 0.12s;
   --motion-base: 0.15s;
   --motion-slow: 0.24s;
   --ease-out: cubic-bezier(0, 0, 0.2, 1);
 
-  /* ---- Overlays & Tints ---- */
   --border-heavy: color-mix(in srgb, var(--text-strong) 13%, transparent);
-  --overlay-subtle: color-mix(in srgb, var(--text-strong) 4%, transparent);
   --overlay-hover: color-mix(in srgb, var(--text-strong) 6%, transparent);
   --overlay-active: color-mix(in srgb, var(--text-strong) 9%, transparent);
 
   --accent-tint-bg: color-mix(in srgb, var(--accent) 12%, transparent);
-  --accent-tint-border: color-mix(in srgb, var(--accent) 32%, transparent);
   --danger-tint-bg: color-mix(in srgb, var(--error) 10%, transparent);
   --danger-tint-border: color-mix(in srgb, var(--error) 24%, transparent);
-  --success-tint-bg: color-mix(in srgb, var(--success) 12%, transparent);
 
   --focus-ring-color: color-mix(in srgb, var(--accent) 32%, transparent);
   --focus-ring: 0 0 0 2px var(--focus-ring-color);
@@ -103,7 +88,6 @@
 
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.2);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.4);
   --shadow-xl: 0 32px 80px rgba(0, 0, 0, 0.5);
   --scrim: rgba(0, 0, 0, 0.5);
 }
@@ -147,7 +131,6 @@ select:focus-visible {
   box-shadow: var(--focus-ring);
 }
 
-/* Thin rounded scrollbars */
 ::-webkit-scrollbar {
   width: var(--scrollbar-size);
   height: var(--scrollbar-size);
@@ -180,7 +163,7 @@ select:focus-visible {
   grid-template-rows: 48px 1fr;
 }
 
-/* ---- Topbar (pi-gui topbar.css) ---- */
+/* ---- Topbar ---- */
 .topbar {
   -webkit-app-region: drag;
   height: 48px;
@@ -192,6 +175,8 @@ select:focus-visible {
   gap: 12px;
   border-bottom: 1px solid var(--line);
   background: var(--main);
+  position: relative;
+  z-index: 20;
 }
 
 .topbar[data-platform="darwin"] {
@@ -250,6 +235,7 @@ select:focus-visible {
   align-items: center;
   gap: 4px;
   flex: none;
+  position: relative;
 }
 
 .topbar__btn {
@@ -259,17 +245,107 @@ select:focus-visible {
   height: 30px;
   padding: 0 10px;
   border-radius: var(--radius-md);
-  color: var(--muted-strong, var(--text));
+  color: var(--text);
   font-size: 13px;
   font-weight: 520;
   transition: background-color var(--motion-fast) var(--ease-out);
 }
 
-.topbar__btn:hover {
+.topbar__btn:hover,
+.topbar__btn.is-active {
   background: var(--overlay-hover);
 }
 
-/* ---- Canvas & Empty State (pi-gui new-thread.css) ---- */
+/* ---- History Popover ---- */
+.history-popover {
+  position: absolute;
+  top: 44px;
+  right: 16px;
+  z-index: 80;
+  width: min(380px, calc(100vw - 32px));
+  max-height: 420px;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--elevation-popover);
+  overflow: hidden;
+}
+
+.history-popover__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.history-popover__list {
+  overflow-y: auto;
+  padding: 6px;
+  display: grid;
+  gap: 2px;
+}
+
+.history-popover__empty {
+  padding: 18px 14px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+.history-item:hover {
+  background: var(--overlay-hover);
+}
+
+.history-item__main {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.history-item__title {
+  font-size: 13px;
+  font-weight: 540;
+  color: var(--text-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-item__meta {
+  font-size: 11px;
+  color: var(--muted-soft);
+}
+
+.history-item__del {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  display: grid;
+  place-items: center;
+  color: var(--muted-soft);
+  flex-shrink: 0;
+}
+
+.history-item__del:hover {
+  background: var(--danger-tint-bg);
+  color: var(--error);
+}
+
+/* ---- Empty State ---- */
 .opi-canvas {
   display: flex;
   flex-direction: column;
@@ -358,7 +434,7 @@ select:focus-visible {
   color: var(--text-strong);
 }
 
-/* ---- Timeline (pi-gui timeline.css) ---- */
+/* ---- Timeline ---- */
 .timeline-pane {
   flex: 1 1 auto;
   min-height: 0;
@@ -421,24 +497,159 @@ select:focus-visible {
   color: var(--error);
 }
 
-.timeline-item__tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+/* ---- pi-gui quiet single-line tool rows ---- */
+.timeline-tools-list {
+  display: grid;
+  gap: 4px;
   margin-bottom: 10px;
 }
 
-.timeline-tool {
+.timeline-tool-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.timeline-tool-row__glyph {
+  width: 15px;
+  height: 15px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
+  justify-content: center;
+  color: var(--muted-soft);
+  flex-shrink: 0;
+}
+
+.timeline-tool-row.is-error .timeline-tool-row__glyph,
+.timeline-tool-row.is-error .timeline-tool-row__label {
+  color: var(--error);
+}
+
+.timeline-tool-row.is-running .timeline-tool-row__label {
+  color: var(--text);
+}
+
+/* ---- Inline Excel Preview Card ---- */
+.excel-preview {
+  margin-top: 14px;
   border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.excel-preview__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
   background: var(--surface-muted);
-  color: var(--muted);
   font-size: 13px;
-  font-weight: 500;
+}
+
+.excel-preview__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--text-strong);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.excel-preview__open-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text-strong);
+  font-size: 12px;
+  font-weight: 550;
+  flex-shrink: 0;
+}
+
+.excel-preview__open-btn:hover {
+  background: var(--overlay-hover);
+}
+
+.excel-preview__sheets {
+  display: flex;
+  gap: 4px;
+  padding: 6px 12px 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.excel-preview__sheet-tab {
+  padding: 4px 10px 6px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+
+.excel-preview__sheet-tab.is-active {
+  color: var(--text-strong);
+  border-bottom-color: var(--accent);
+}
+
+.excel-preview__table-wrap {
+  overflow-x: auto;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.excel-preview__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.excel-preview__table th,
+.excel-preview__table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.excel-preview__table th:last-child,
+.excel-preview__table td:last-child {
+  border-right: 0;
+}
+
+.excel-preview__table tr:last-child td {
+  border-bottom: 0;
+}
+
+.excel-preview__table thead th {
+  background: var(--surface-muted);
+  font-weight: 600;
+  color: var(--text-strong);
+  position: sticky;
+  top: 0;
+}
+
+.excel-preview__footer {
+  padding: 5px 12px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted-soft);
 }
 
 .timeline-item__actions {
@@ -503,7 +714,7 @@ select:focus-visible {
   padding: 4px 0;
 }
 
-/* ---- Composer (pi-gui main.css .composer) ---- */
+/* ---- Composer (pi-gui flat icon controls) ---- */
 .composer {
   padding: 12px 24px 20px;
   background: var(--main);
@@ -517,7 +728,7 @@ select:focus-visible {
 .composer__surface {
   position: relative;
   border-radius: var(--radius-composer);
-  padding: 12px 14px;
+  padding: 12px 14px 10px;
   border: 1px solid var(--line);
   background: var(--surface);
   width: 100%;
@@ -542,7 +753,7 @@ select:focus-visible {
   color: var(--text-strong);
   font-size: var(--opi-font-size);
   line-height: 1.45;
-  min-height: 40px;
+  min-height: 36px;
   max-height: 220px;
 }
 
@@ -554,7 +765,7 @@ select:focus-visible {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 0 8px;
+  padding: 4px 0 8px;
   color: var(--error);
   font-size: 13px;
   font-weight: 600;
@@ -562,7 +773,7 @@ select:focus-visible {
 
 .composer__meter {
   flex: 1;
-  height: 6px;
+  height: 5px;
   border-radius: var(--radius-pill);
   background: var(--surface-muted);
   overflow: hidden;
@@ -578,96 +789,73 @@ select:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .composer__controls {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 4px;
 }
 
-.composer__pill-btn {
+.composer__tool-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--line);
-  background: var(--surface-muted);
-  color: var(--text-strong);
-  font-size: 14px;
-  font-weight: 550;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 520;
   transition:
     background-color var(--motion-fast) var(--ease-out),
-    border-color var(--motion-fast) var(--ease-out);
+    color var(--motion-fast) var(--ease-out);
 }
 
-.composer__pill-btn:hover:not(:disabled) {
-  background: var(--overlay-active);
-  border-color: var(--line-strong);
+.composer__tool-btn:hover:not(:disabled) {
+  background: var(--overlay-hover);
+  color: var(--text-strong);
 }
 
-.composer__pill-btn:disabled {
-  opacity: 0.42;
+.composer__tool-btn:disabled {
+  opacity: 0.38;
   cursor: not-allowed;
 }
 
-.composer__pill-btn.is-recording {
+.composer__tool-btn.is-recording {
   background: var(--danger-tint-bg);
-  border-color: var(--danger-tint-border);
   color: var(--error);
 }
 
-.composer__pill-btn.is-active {
+.composer__tool-btn.is-active {
   background: var(--accent-tint-bg);
-  border-color: var(--accent-tint-border);
   color: var(--accent);
 }
 
-.composer__key-hint {
+.composer__send-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border-radius: 4px;
-  border: 1px solid var(--line-strong);
-  font-size: 11px;
-  font-weight: 700;
-  opacity: 0.72;
-}
-
-.composer__send-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 34px;
-  padding: 0 14px;
-  border-radius: var(--radius-pill);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
   background: var(--button-primary-bg);
   color: var(--button-primary-ink);
-  font-size: 14px;
-  font-weight: 600;
   transition: background-color var(--motion-fast) var(--ease-out);
 }
 
-.composer__send-btn:hover:not(:disabled) {
+.composer__send-icon:hover:not(:disabled) {
   background: var(--button-primary-hover-bg);
 }
 
-.composer__send-btn:disabled {
-  opacity: 0.35;
+.composer__send-icon:disabled {
+  opacity: 0.3;
   cursor: not-allowed;
 }
 
-/* ---- Floating Macropad Toast (pi-gui popover elevation) ---- */
+/* ---- Floating Toast ---- */
 .opi-toast {
   position: fixed;
   top: 64px;
@@ -684,7 +872,7 @@ select:focus-visible {
   pointer-events: none;
 }
 
-/* ---- Setup Modal (pi-gui modal elevation) ---- */
+/* ---- Setup Modal ---- */
 .opi-modal-backdrop {
   position: fixed;
   inset: 0;
