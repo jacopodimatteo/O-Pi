@@ -6,6 +6,7 @@
   "packageManager": "pnpm@10.25.0",
   "scripts": {
     "dev": "pnpm --filter @pi-gui/desktop dev",
+    "start": "pnpm build && pnpm --filter @pi-gui/desktop exec electron .",
     "build": "pnpm build:shared && pnpm --filter @pi-gui/desktop run build",
     "build:shared": "pnpm --filter @pi-gui/session-driver build && pnpm --filter @pi-gui/catalogs build && pnpm --filter @pi-gui/extension-ui build && pnpm --filter @pi-gui/pi-sdk-driver build",
     "typecheck": "pnpm build:shared && pnpm --filter @pi-gui/desktop run typecheck",

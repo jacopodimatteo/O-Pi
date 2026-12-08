@@ -18,6 +18,9 @@ export default defineConfig(({ command }) => {
         outDir: "out/main",
         externalizeDeps: { exclude: ["@earendil-works/chord", "@pi-gui/extension-ui"] },
         emptyOutDir: cleanOutputs,
+        watch: {
+          exclude: ["**/out/**", "**/build/**", "**/node_modules/**"],
+        },
         rollupOptions: {
           input: {
             main: path.resolve(projectRoot, "electron/main.ts"),

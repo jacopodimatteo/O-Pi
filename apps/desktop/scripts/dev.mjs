@@ -24,21 +24,7 @@ async function main() {
   );
 
   const children = [
-    start(
-      "pnpm",
-      [
-        "--dir",
-        repoRoot,
-        "--parallel",
-        ...packageFilters.flatMap((name) => ["--filter", name]),
-        "run",
-        "build",
-        "--watch",
-      ],
-      desktopDir,
-    ),
-    start("pnpm", ["--dir", repoRoot, "--filter", extensionUiPackage, "run", "watch"], desktopDir),
-    start("pnpm", ["exec", "electron-vite", "dev", "--watch", ...extraArgs], desktopDir),
+    start("pnpm", ["exec", "electron-vite", "dev", ...extraArgs], desktopDir),
   ];
 
   let exiting = false;
