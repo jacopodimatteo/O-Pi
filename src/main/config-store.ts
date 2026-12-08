@@ -9,8 +9,8 @@ export function createDefaultConfig(): AppConfig {
     geminiApiKey: process.env.GEMINI_API_KEY ?? "",
     modelId: "gemini-2.5-flash",
     workspaceDir: os.homedir(),
-    theme: "light-hc",
-    fontSize: 26,
+    theme: "light",
+    fontSize: 22,
     speechRate: 0.9,
     speechVoice: "",
     speechLang: "en-US",
@@ -29,7 +29,7 @@ export function sanitizeConfig(raw: Partial<AppConfig> | null | undefined): AppC
 
   const fontSize =
     typeof raw.fontSize === "number" && Number.isFinite(raw.fontSize)
-      ? Math.min(42, Math.max(20, Math.round(raw.fontSize)))
+      ? Math.min(36, Math.max(16, Math.round(raw.fontSize)))
       : defaults.fontSize;
 
   const speechRate =
@@ -37,10 +37,13 @@ export function sanitizeConfig(raw: Partial<AppConfig> | null | undefined): AppC
       ? Math.min(1.5, Math.max(0.6, Number(raw.speechRate.toFixed(2))))
       : defaults.speechRate;
 
+  const rawTheme = raw.theme as string | undefined;
   const theme =
-    raw.theme === "light-hc" || raw.theme === "dark-hc" || raw.theme === "pure-hc"
-      ? raw.theme
-      : defaults.theme;
+    rawTheme === "dark" || rawTheme === "dark-hc" || rawTheme === "pure-hc"
+      ? "dark"
+      : rawTheme === "light" || rawTheme === "light-hc"
+        ? "light"
+        : defaults.theme;
 
   const knobMode =
     raw.knobMode === "scroll" || raw.knobMode === "fontSize" || raw.knobMode === "speechRate"

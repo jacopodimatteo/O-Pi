@@ -75,11 +75,11 @@ export function SetupModal({
   const isCuratedModel = CURATED_GEMINI_MODELS.some((m) => m.id === draft.modelId);
 
   return (
-    <div className="opi-modal-backdrop" role="dialog" aria-modal="true" aria-label="Family Setup">
+    <div className="opi-modal-backdrop" role="dialog" aria-modal="true" aria-label="Setup">
       <div className="opi-modal">
         <div className="opi-modal-header">
-          <h2>Family Setup</h2>
-          <button type="button" className="opi-btn-secondary" onClick={onClose}>
+          <h2>Setup</h2>
+          <button type="button" className="opi-btn" onClick={onClose}>
             Close
           </button>
         </div>
@@ -92,7 +92,7 @@ export function SetupModal({
             className={`opi-tab ${tab === "ai" ? "is-active" : ""}`}
             onClick={() => setTab("ai")}
           >
-            1. AI & Files
+            AI & Files
           </button>
           <button
             type="button"
@@ -101,7 +101,7 @@ export function SetupModal({
             className={`opi-tab ${tab === "display" ? "is-active" : ""}`}
             onClick={() => setTab("display")}
           >
-            2. Display & Voice
+            Display & Voice
           </button>
           <button
             type="button"
@@ -110,7 +110,7 @@ export function SetupModal({
             className={`opi-tab ${tab === "macropad" ? "is-active" : ""}`}
             onClick={() => setTab("macropad")}
           >
-            3. Macropad (3 Keys + Knob)
+            Macropad
           </button>
         </div>
 
@@ -131,22 +131,22 @@ export function SetupModal({
                 />
                 <button
                   type="button"
-                  className="opi-btn-secondary"
+                  className="opi-btn"
                   onClick={() => setShowKey((s) => !s)}
                 >
                   {showKey ? "Hide" : "Show"}
                 </button>
                 <button
                   type="button"
-                  className="opi-btn-secondary"
+                  className="opi-btn"
                   onClick={handleTestKey}
                   disabled={testingKey}
                 >
-                  {testingKey ? "Testing…" : "Test Key"}
+                  {testingKey ? "Testing…" : "Test key"}
                 </button>
               </div>
               {keyStatus && (
-                <small style={{ color: keyStatus.ok ? "var(--opi-read)" : "var(--opi-speak)", fontWeight: 700 }}>
+                <small style={{ color: keyStatus.ok ? "var(--success)" : "var(--error)", fontWeight: 600 }}>
                   {keyStatus.message}
                 </small>
               )}
@@ -155,7 +155,7 @@ export function SetupModal({
                 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">
                   aistudio.google.com/apikey
                 </a>
-                . You can attach a credit card in Google Cloud later if he needs higher limits.
+                .
               </small>
             </div>
 
@@ -197,12 +197,12 @@ export function SetupModal({
                     setDraft((prev) => ({ ...prev, workspaceDir: e.target.value }))
                   }
                 />
-                <button type="button" className="opi-btn-secondary" onClick={handlePickWorkspace}>
+                <button type="button" className="opi-btn" onClick={handlePickWorkspace}>
                   Browse…
                 </button>
               </div>
               <small>
-                O-Pi starts here when looking for Excel spreadsheets, notes, and research files.
+                O-Pi starts here when inspecting Excel spreadsheets, notes, and research files.
               </small>
             </div>
           </div>
@@ -211,7 +211,7 @@ export function SetupModal({
         {tab === "display" && (
           <div>
             <div className="opi-field">
-              <label htmlFor="opi-theme">High-Contrast Theme</label>
+              <label htmlFor="opi-theme">Appearance</label>
               <select
                 id="opi-theme"
                 className="opi-select"
@@ -220,9 +220,8 @@ export function SetupModal({
                   setDraft((prev) => ({ ...prev, theme: e.target.value as ThemeMode }))
                 }
               >
-                <option value="light-hc">Warm Ivory (High Contrast Light)</option>
-                <option value="dark-hc">Deep Charcoal (High Contrast Dark)</option>
-                <option value="pure-hc">Pure Black & White (Maximum Contrast)</option>
+                <option value="light">Light (Default)</option>
+                <option value="dark">Dark</option>
               </select>
             </div>
 
@@ -231,8 +230,8 @@ export function SetupModal({
               <input
                 id="opi-fontsize"
                 type="range"
-                min={20}
-                max={42}
+                min={16}
+                max={36}
                 step={2}
                 value={draft.fontSize}
                 onChange={(e) =>
@@ -278,10 +277,10 @@ export function SetupModal({
                 />
                 <button
                   type="button"
-                  className="opi-btn-secondary"
+                  className="opi-btn"
                   onClick={() => onTestVoice(draft.speechRate, draft.speechVoice, draft.speechLang)}
                 >
-                  Test Voice
+                  Test voice
                 </button>
               </div>
             </div>
@@ -308,7 +307,6 @@ export function SetupModal({
                   onChange={(e) =>
                     setDraft((prev) => ({ ...prev, autoReadAloud: e.target.checked }))
                   }
-                  style={{ width: 22, height: 22 }}
                 />
                 <span>Automatically read O-Pi&apos;s answers aloud when finished</span>
               </label>
@@ -345,7 +343,6 @@ export function SetupModal({
                       globalMacropadShortcuts: e.target.checked,
                     }))
                   }
-                  style={{ width: 22, height: 22 }}
                 />
                 <span>
                   Enable global shortcuts (pressing Key 1–3 brings O-Pi to the front from any app)
@@ -353,9 +350,9 @@ export function SetupModal({
               </label>
             </div>
 
-            <p style={{ margin: "8px 0 12px" }}>
+            <p style={{ margin: "8px 0 10px", fontSize: 13, color: "var(--muted)" }}>
               <strong>Live Macropad Tester:</strong> Press a button or turn the knob on your USB
-              macropad to see it light up below.
+              macropad to see it highlight below.
             </p>
 
             <div className="opi-macropad-grid">
@@ -368,9 +365,9 @@ export function SetupModal({
                   >
                     <div>
                       <strong>{slot.hardwareLabel}</strong>
-                      <div style={{ fontSize: 13 }}>{slot.title}</div>
+                      <div style={{ fontSize: 12, color: "var(--muted)" }}>{slot.title}</div>
                     </div>
-                    <div style={{ fontSize: 14 }}>
+                    <div style={{ fontSize: 12, color: "var(--muted)" }}>
                       {formatAcceleratorForDisplay(draft.macropad[slot.action], isMac)}
                     </div>
                     <input
@@ -395,7 +392,7 @@ export function SetupModal({
             <div style={{ marginTop: 12 }}>
               <button
                 type="button"
-                className="opi-btn-secondary"
+                className="opi-btn"
                 onClick={() =>
                   setDraft((prev) => ({
                     ...prev,
@@ -403,27 +400,23 @@ export function SetupModal({
                   }))
                 }
               >
-                Reset Shortcuts to Defaults
+                Reset defaults
               </button>
             </div>
           </div>
         )}
 
         <div className="opi-modal-footer">
-          <button type="button" className="opi-btn-secondary" onClick={onClose}>
+          <button type="button" className="opi-btn" onClick={onClose}>
             Cancel
           </button>
           <button
             type="button"
-            className="opi-btn-secondary"
-            style={{
-              background: "var(--opi-accent)",
-              color: "var(--opi-accent-ink)",
-            }}
+            className="opi-btn opi-btn--primary"
             onClick={handleSave}
             disabled={saving}
           >
-            {saving ? "Saving…" : "Save & Close"}
+            {saving ? "Saving…" : "Save"}
           </button>
         </div>
       </div>

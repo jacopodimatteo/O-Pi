@@ -1,4 +1,4 @@
-import { PlusCircle, Settings } from "lucide-react";
+import { Plus, Settings } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   AgentStatus,
@@ -14,6 +14,12 @@ import { MessageList } from "./components/MessageList.js";
 import { SetupModal } from "./components/SetupModal.js";
 import { useDictation } from "./hooks/useDictation.js";
 import { useSpeech } from "./hooks/useSpeech.js";
+
+const EXAMPLE_PROMPTS = [
+  "List the Excel spreadsheets in my folder",
+  "Check whether ∑ 1/n² converges",
+  "Create an Excel table of primes up to 100",
+];
 
 export function App() {
   const [config, setConfig] = useState<AppConfig | null>(null);
@@ -57,7 +63,6 @@ export function App() {
     },
   });
 
-  // Load initial config and history
   useEffect(() => {
     void (async () => {
       const [loadedCfg, loadedHistory] = await Promise.all([
@@ -72,14 +77,12 @@ export function App() {
     })();
   }, []);
 
-  // Apply theme & font size to document root
   useEffect(() => {
     if (!config) return;
     document.documentElement.setAttribute("data-theme", config.theme);
     document.documentElement.style.setProperty("--opi-font-size", `${config.fontSize}px`);
   }, [config]);
 
-  // Auto-scroll when messages or streaming text change
   useEffect(() => {
     const el = messagesRef.current;
     if (el) {
@@ -87,7 +90,6 @@ export function App() {
     }
   }, [messages, streamingText, streamingActivities]);
 
-  // Subscribe to agent stream events
   useEffect(() => {
     return window.opi.onStreamEvent((event: StreamEvent) => {
       if (event.type === "status") {
@@ -138,7 +140,6 @@ export function App() {
     });
   }, [speech]);
 
-  // Keyboard shortcut to open Family Setup: Cmd/Ctrl + Shift + ,
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === ",") {
@@ -151,6 +152,7 @@ export function App() {
   }, []);
 
   const isBusy = agentStatus === "thinking" || agentStatus === "working";
+  const hasConversation = messages.length > 0 || isBusy || streamingText.length > 0;
 
   const latestAssistantText = useMemo(() => {
     for (let i = messages.length - 1; i >= 0; i--) {
@@ -194,7 +196,6 @@ export function App() {
     [dictation, inputText, isBusy, speech]
   );
 
-  // Handle macropad actions
   useEffect(() => {
     return window.opi.onMacropadAction((action: MacropadAction) => {
       setLastMacropadHit(action);
@@ -214,7 +215,7 @@ export function App() {
       } else if (action === "send") {
         if (isBusy) {
           void window.opi.abortAgent();
-          showToast("Stopped O-Pi");
+          showToast("Stopped");
         } else {
           showToast("Sending…");
           void sendPrompt();
@@ -222,32 +223,32 @@ export function App() {
       } else if (action === "readAloud") {
         if (speech.isSpeaking) {
           speech.togglePlayPause(latestAssistantText);
-          showToast(speech.isPaused ? "Resumed Reading" : "Paused Reading");
+          showToast(speech.isPaused ? "Resumed reading" : "Paused reading");
         } else if (latestAssistantText) {
           speech.speak(latestAssistantText);
-          showToast("Reading Aloud…");
+          showToast("Reading aloud…");
         }
       } else if (action === "knobPress") {
         speech.stop();
-        showToast("Stopped Reading");
+        showToast("Stopped reading");
       } else if (action === "knobLeft" || action === "knobRight") {
         const cfg = configRef.current;
         if (!cfg) return;
         const dir = action === "knobRight" ? 1 : -1;
 
         if (cfg.knobMode === "scroll") {
-          messagesRef.current?.scrollBy({ top: dir * 240, behavior: "smooth" });
+          messagesRef.current?.scrollBy({ top: dir * 220, behavior: "smooth" });
         } else if (cfg.knobMode === "fontSize") {
-          const nextSize = Math.min(42, Math.max(20, cfg.fontSize + dir * 2));
+          const nextSize = Math.min(36, Math.max(16, cfg.fontSize + dir * 2));
           void window.opi.saveConfig({ fontSize: nextSize }).then((saved) => {
             setConfig(saved);
-            showToast(`Text Size: ${saved.fontSize} pt`);
+            showToast(`Text size: ${saved.fontSize} pt`);
           });
         } else if (cfg.knobMode === "speechRate") {
           const nextRate = Math.min(1.5, Math.max(0.6, Number((cfg.speechRate + dir * 0.1).toFixed(2))));
           void window.opi.saveConfig({ speechRate: nextRate }).then((saved) => {
             setConfig(saved);
-            showToast(`Reading Speed: ${saved.speechRate.toFixed(1)}x`);
+            showToast(`Reading speed: ${saved.speechRate.toFixed(1)}x`);
           });
         }
       }
@@ -260,15 +261,14 @@ export function App() {
     setStreamingActivities([]);
     setMessages([]);
     await window.opi.newSession();
-    showToast("Started a new topic");
   };
 
   const statusLabel = (() => {
     if (dictation.isRecording) return "Listening…";
     if (dictation.isTranscribing) return "Transcribing…";
-    if (agentStatus === "working") return statusDetail ?? "Working on files…";
+    if (agentStatus === "working") return statusDetail ?? "Working…";
     if (agentStatus === "thinking") return "Thinking…";
-    if (speech.isSpeaking) return speech.isPaused ? "Reading Paused" : "Reading Aloud…";
+    if (speech.isSpeaking) return speech.isPaused ? "Reading paused" : "Reading aloud…";
     return "Ready";
   })();
 
@@ -278,65 +278,101 @@ export function App() {
     ? "is-busy"
     : "";
 
+  const composerElement = (
+    <Composer
+      inputText={inputText}
+      onInputChange={setInputText}
+      isRecording={dictation.isRecording}
+      isTranscribing={dictation.isTranscribing}
+      audioLevel={dictation.audioLevel}
+      isBusy={isBusy}
+      isSpeaking={speech.isSpeaking}
+      isPaused={speech.isPaused}
+      hasLatestAssistant={Boolean(latestAssistantText)}
+      onToggleSpeak={() => {
+        if (!dictation.isRecording) speech.stop();
+        void dictation.toggleRecording();
+      }}
+      onSend={() => void sendPrompt()}
+      onAbort={() => void window.opi.abortAgent()}
+      onToggleReadAloud={() => speech.togglePlayPause(latestAssistantText)}
+      onStopReading={() => speech.stop()}
+    />
+  );
+
   return (
-    <main className="opi-shell">
-      <header className="opi-topbar">
-        <div className="opi-brand">
-          <h1 className="opi-title">O-Pi</h1>
-          <span className={`opi-status-pill ${statusClass}`} role="status">
-            <span className="opi-status-dot" aria-hidden="true" />
+    <main className={`opi-main ${!hasConversation ? "is-empty" : ""}`}>
+      <header className="topbar" data-platform={window.opi.platform}>
+        <div className="topbar__title">
+          <span className="topbar__session">O-Pi</span>
+          <span className="topbar__separator">/</span>
+          <span className={`topbar__status ${statusClass}`} role="status">
+            <span className="topbar__status-dot" aria-hidden="true" />
             {statusLabel}
           </span>
         </div>
 
-        <div className="opi-topbar-actions">
-          <button type="button" className="opi-btn-secondary" onClick={handleNewTopic}>
-            <PlusCircle size={20} aria-hidden="true" />
-            New Topic
+        <div className="topbar__actions">
+          <button type="button" className="topbar__btn" onClick={handleNewTopic}>
+            <Plus size={15} aria-hidden="true" />
+            <span>New</span>
           </button>
           <button
             type="button"
-            className="opi-btn-secondary"
+            className="topbar__btn"
             onClick={() => {
               setLastMacropadHit(null);
               setSetupOpen(true);
             }}
           >
-            <Settings size={20} aria-hidden="true" />
-            Family Setup
+            <Settings size={15} aria-hidden="true" />
+            <span>Setup</span>
           </button>
         </div>
       </header>
 
-      <MessageList
-        messages={messages}
-        streamingText={streamingText}
-        streamingActivities={streamingActivities}
-        isBusy={isBusy}
-        onSpeakMessage={(text) => speech.speak(text)}
-        onPickSuggestion={(prompt) => void sendPrompt(prompt)}
-        containerRef={messagesRef}
-      />
+      {!hasConversation ? (
+        <section className="new-thread">
+          <div className="new-thread__hero">
+            <div className="new-thread__logo" aria-hidden="true">
+              π
+            </div>
+            <div className="new-thread__eyebrow">O-Pi Assistant</div>
+            <h1>How can I help today?</h1>
+          </div>
 
-      <Composer
-        inputText={inputText}
-        onInputChange={setInputText}
-        isRecording={dictation.isRecording}
-        isTranscribing={dictation.isTranscribing}
-        audioLevel={dictation.audioLevel}
-        isBusy={isBusy}
-        isSpeaking={speech.isSpeaking}
-        isPaused={speech.isPaused}
-        hasLatestAssistant={Boolean(latestAssistantText)}
-        onToggleSpeak={() => {
-          if (!dictation.isRecording) speech.stop();
-          void dictation.toggleRecording();
-        }}
-        onSend={() => void sendPrompt()}
-        onAbort={() => void window.opi.abortAgent()}
-        onToggleReadAloud={() => speech.togglePlayPause(latestAssistantText)}
-        onStopReading={() => speech.stop()}
-      />
+          <div className="new-thread__composer">{composerElement}</div>
+
+          <div className="new-thread__suggestions">
+            {EXAMPLE_PROMPTS.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                className="new-thread__chip"
+                onClick={() => void sendPrompt(prompt)}
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : (
+        <>
+          <div className="opi-canvas">
+            <MessageList
+              messages={messages}
+              streamingText={streamingText}
+              streamingActivities={streamingActivities}
+              isBusy={isBusy}
+              onSpeakMessage={(text) => speech.speak(text)}
+              containerRef={messagesRef}
+            />
+          </div>
+          <footer className="composer">
+            <div className="composer__inner">{composerElement}</div>
+          </footer>
+        </>
+      )}
 
       <ActionToast message={toastMsg} />
 

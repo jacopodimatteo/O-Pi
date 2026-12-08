@@ -16,15 +16,15 @@ afterEach(() => {
 });
 
 describe("ConfigStore", () => {
-  it("clamps fontSize and speechRate within safe accessible bounds", () => {
+  it("clamps fontSize and speechRate and migrates legacy themes", () => {
     const clamped = sanitizeConfig({
       fontSize: 99,
       speechRate: 0.1,
-      theme: "pure-hc",
+      theme: "pure-hc" as unknown as "dark",
     });
-    expect(clamped.fontSize).toBe(42);
+    expect(clamped.fontSize).toBe(36);
     expect(clamped.speechRate).toBe(0.6);
-    expect(clamped.theme).toBe("pure-hc");
+    expect(clamped.theme).toBe("dark");
   });
 
   it("persists and reloads config from disk", () => {

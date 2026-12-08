@@ -23,14 +23,20 @@ function emitStream(event: StreamEvent): void {
   }
 }
 
-function createWindow(): BrowserWindow {
+function createWindow(initialTheme: "light" | "dark"): BrowserWindow {
   const win = new BrowserWindow({
     width: 1120,
     height: 840,
-    minWidth: 800,
-    minHeight: 620,
+    minWidth: 760,
+    minHeight: 580,
     title: "O-Pi",
-    backgroundColor: "#FAF8F2",
+    backgroundColor: initialTheme === "dark" ? "#1d1d1c" : "#ffffff",
+    ...(process.platform === "darwin"
+      ? {
+          titleBarStyle: "hiddenInset" as const,
+          trafficLightPosition: { x: 16, y: 15 },
+        }
+      : {}),
     webPreferences: {
       preload: join(__dirname, "../preload/index.cjs"),
       contextIsolation: true,
@@ -139,7 +145,7 @@ app.whenReady().then(() => {
   });
 
   registerIpcHandlers();
-  mainWindow = createWindow();
+  mainWindow = createWindow(initialConfig.theme);
 
   if (process.env.OPI_SMOKE_TEST === "1") {
     setTimeout(() => {
@@ -149,7 +155,7 @@ app.whenReady().then(() => {
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) {
-      mainWindow = createWindow();
+      mainWindow = createWindow(configStore.get().theme);
     }
   });
 });

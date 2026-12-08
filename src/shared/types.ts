@@ -1,4 +1,4 @@
-export type ThemeMode = "light-hc" | "dark-hc" | "pure-hc";
+export type ThemeMode = "light" | "dark";
 
 export type KnobMode = "scroll" | "fontSize" | "speechRate";
 
