@@ -2,7 +2,7 @@ import { AlertCircle, Check, Loader2, Volume2 } from "lucide-react";
 import type { RefObject } from "react";
 import type { ChatMessage, ExcelPreview, ToolActivity } from "../../shared/types.js";
 import { ExcelPreviewCard } from "./ExcelPreviewCard.js";
-import { MathMarkdown } from "./MathMarkdown.js";
+import { hasInlineExcelSlices, MathMarkdown } from "./MathMarkdown.js";
 
 interface MessageListProps {
   messages: ChatMessage[];
@@ -52,8 +52,9 @@ export function MessageList({
   return (
     <div className="timeline-pane" ref={containerRef} role="log" aria-live="polite">
       <div className="timeline">
-        {messages.map((msg) =>
-          msg.role === "user" ? (
+        {messages.map((msg) => {
+          const embeddedInline = msg.role === "assistant" && hasInlineExcelSlices(msg.text);
+          return msg.role === "user" ? (
             <div key={msg.id} className="timeline-item--user">
               <div className="timeline-item__bubble">
                 <MathMarkdown content={msg.text} />
@@ -68,9 +69,10 @@ export function MessageList({
                 <ToolRows activities={msg.activities} />
               )}
 
-              <MathMarkdown content={msg.text} />
+              <MathMarkdown content={msg.text} excelPreviews={msg.excelPreviews} />
 
-              {msg.excelPreviews &&
+              {!embeddedInline &&
+                msg.excelPreviews &&
                 msg.excelPreviews.map((preview) => (
                   <ExcelPreviewCard key={preview.filePath} preview={preview} />
                 ))}
@@ -88,22 +90,23 @@ export function MessageList({
                 </div>
               )}
             </article>
-          )
-        )}
+          );
+        })}
 
         {(isBusy || streamingText || streamingActivities.length > 0 || streamingPreviews.length > 0) && (
           <article className="timeline-item--assistant">
             {streamingActivities.length > 0 && <ToolRows activities={streamingActivities} />}
 
             {streamingText ? (
-              <MathMarkdown content={streamingText} />
+              <MathMarkdown content={streamingText} excelPreviews={streamingPreviews} />
             ) : (
               <p style={{ color: "var(--muted)", margin: 0 }}>Denkt nach…</p>
             )}
 
-            {streamingPreviews.map((preview) => (
-              <ExcelPreviewCard key={preview.filePath} preview={preview} />
-            ))}
+            {!hasInlineExcelSlices(streamingText) &&
+              streamingPreviews.map((preview) => (
+                <ExcelPreviewCard key={preview.filePath} preview={preview} />
+              ))}
           </article>
         )}
       </div>

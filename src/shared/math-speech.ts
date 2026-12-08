@@ -145,6 +145,7 @@ export function prepareTextForSpeech(markdown: string): string {
 
   let text = markdown;
 
+  text = text.replace(/```excel-slice[\s\S]*?```/g, " ");
   text = text.replace(/```[\s\S]*?```/g, " (Codeblock übersprungen) ");
   text = text.replace(/`([^`]+)`/g, "$1");
   text = text.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");

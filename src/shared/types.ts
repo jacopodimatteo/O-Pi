@@ -71,9 +71,14 @@ export const CURATED_GEMINI_MODELS: GeminiModelOption[] = [
 
 export type AgentStatus = "ready" | "thinking" | "working" | "error";
 
+export interface ExcelCellPreview {
+  value: string;
+  formula?: string;
+}
+
 export interface ExcelSheetPreview {
   name: string;
-  rows: string[][];
+  rows: ExcelCellPreview[][];
   totalRows: number;
   totalCols: number;
 }
@@ -129,6 +134,7 @@ export type StreamEvent =
       excelPreview?: ExcelPreview;
     }
   | { type: "message_done"; messageId: string; fullText: string }
+  | { type: "conversations_changed"; activeId: string }
   | { type: "error"; message: string };
 
 export interface TranscriptionResult {

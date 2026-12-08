@@ -1,25 +1,33 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { prepareTextForSpeech } from "../../shared/math-speech.js";
-import type { TtsProvider } from "../../shared/types.js";
+import type { SynthesisResult, TtsProvider } from "../../shared/types.js";
 
-function splitIntoSpeechChunks(text: string, maxLen = 220): string[] {
+function splitIntoSpeechChunks(
+  text: string,
+  firstChunkMax = 190,
+  nextChunkMax = 380
+): string[] {
   const sentences = text.split(/(?<=[.!?])\s+/);
   const chunks: string[] = [];
   let current = "";
 
+  const currentLimit = () => (chunks.length === 0 ? firstChunkMax : nextChunkMax);
+
   for (const sentence of sentences) {
     if (!sentence.trim()) continue;
-    if ((current + " " + sentence).trim().length <= maxLen) {
+    const limit = currentLimit();
+    if ((current + " " + sentence).trim().length <= limit) {
       current = (current + " " + sentence).trim();
     } else {
       if (current) chunks.push(current);
-      if (sentence.length <= maxLen) {
+      const nextLimit = currentLimit();
+      if (sentence.length <= nextLimit) {
         current = sentence;
       } else {
         const words = sentence.split(/\s+/);
         let part = "";
         for (const w of words) {
-          if ((part + " " + w).trim().length <= maxLen) {
+          if ((part + " " + w).trim().length <= currentLimit()) {
             part = (part + " " + w).trim();
           } else {
             if (part) chunks.push(part);
@@ -92,7 +100,7 @@ export function useSpeech({ provider, rate, voiceName, lang, onNotice }: UseSpee
   const speakWithSystem = useCallback(
     (spokenText: string, myRunId: number) => {
       if (!("speechSynthesis" in window)) return;
-      const chunks = splitIntoSpeechChunks(spokenText);
+      const chunks = splitIntoSpeechChunks(spokenText, 220, 220);
       if (chunks.length === 0) return;
 
       const selectedVoice =
@@ -142,19 +150,56 @@ export function useSpeech({ provider, rate, voiceName, lang, onNotice }: UseSpee
         return;
       }
 
+      const chunks = splitIntoSpeechChunks(spokenText, 190, 380);
+      if (chunks.length === 0) return;
+
+      const prefetchCache = new Map<number, Promise<SynthesisResult>>();
+      const getChunkAudio = (idx: number): Promise<SynthesisResult> => {
+        const existing = prefetchCache.get(idx);
+        if (existing) return existing;
+        const p = window.opi.synthesizeSpeech(chunks[idx] ?? "");
+        prefetchCache.set(idx, p);
+        return p;
+      };
+
       setIsSynthesizing(true);
-      void (async () => {
+
+      const playChunk = async (index: number): Promise<void> => {
+        if (runIdRef.current !== myRunId) return;
+        if (index >= chunks.length) {
+          cleanupAudio();
+          setIsSynthesizing(false);
+          setIsSpeaking(false);
+          setIsPaused(false);
+          return;
+        }
+
         try {
-          const res = await window.opi.synthesizeSpeech(spokenText);
+          if (index === 0) {
+            setIsSynthesizing(true);
+          }
+          const res = await getChunkAudio(index);
           if (runIdRef.current !== myRunId) return;
 
           if (!res.ok || !res.audioBase64) {
             setIsSynthesizing(false);
-            if (res.error) onNotice?.(res.error);
-            speakWithSystem(spokenText, myRunId);
+            if (index === 0) {
+              if (res.error) onNotice?.(res.error);
+              speakWithSystem(spokenText, myRunId);
+            } else {
+              cleanupAudio();
+              setIsSpeaking(false);
+              setIsPaused(false);
+            }
             return;
           }
 
+          // Prefetch next chunk in the background while current chunk plays
+          if (index + 1 < chunks.length) {
+            void getChunkAudio(index + 1);
+          }
+
+          cleanupAudio();
           const binary = atob(res.audioBase64);
           const bytes = new Uint8Array(binary.length);
           for (let i = 0; i < binary.length; i++) {
@@ -170,17 +215,18 @@ export function useSpeech({ provider, rate, voiceName, lang, onNotice }: UseSpee
 
           audio.onended = () => {
             if (runIdRef.current === myRunId) {
-              cleanupAudio();
-              setIsSpeaking(false);
-              setIsPaused(false);
+              void playChunk(index + 1);
             }
           };
           audio.onerror = () => {
             if (runIdRef.current === myRunId) {
               cleanupAudio();
+              setIsSynthesizing(false);
               setIsSpeaking(false);
               setIsPaused(false);
-              speakWithSystem(spokenText, myRunId);
+              if (index === 0) {
+                speakWithSystem(spokenText, myRunId);
+              }
             }
           };
 
@@ -191,10 +237,18 @@ export function useSpeech({ provider, rate, voiceName, lang, onNotice }: UseSpee
         } catch {
           if (runIdRef.current === myRunId) {
             setIsSynthesizing(false);
-            speakWithSystem(spokenText, myRunId);
+            if (index === 0) {
+              speakWithSystem(spokenText, myRunId);
+            } else {
+              cleanupAudio();
+              setIsSpeaking(false);
+              setIsPaused(false);
+            }
           }
         }
-      })();
+      };
+
+      void playChunk(0);
     },
     [cleanupAudio, onNotice, provider, rate, speakWithSystem, stop]
   );

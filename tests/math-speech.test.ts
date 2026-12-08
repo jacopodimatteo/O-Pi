@@ -15,11 +15,12 @@ describe("prepareTextForSpeech (Deutsch)", () => {
     expect(out).toContain("1 durch Alpha");
   });
 
-  it("strips Markdown formatting and fenced code blocks", () => {
-    const md = `# Zusammenfassung\n\nHier ist eine **wichtige** Info.\n\n\`\`\`python\nprint(1 + 1)\n\`\`\`\n\n- Punkt eins`;
+  it("strips Markdown formatting, excel-slice blocks, and fenced code blocks", () => {
+    const md = `# Zusammenfassung\n\nHier ist eine **wichtige** Info.\n\n\`\`\`excel-slice\n{"file":"test.xlsx"}\n\`\`\`\n\n\`\`\`python\nprint(1 + 1)\n\`\`\`\n\n- Punkt eins`;
     const out = prepareTextForSpeech(md);
     expect(out).not.toContain("#");
     expect(out).not.toContain("**");
+    expect(out).not.toContain("excel-slice");
     expect(out).toContain("wichtige Info");
     expect(out).toContain("(Codeblock übersprungen)");
     expect(out).toContain("Punkt eins");

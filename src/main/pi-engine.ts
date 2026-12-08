@@ -19,6 +19,7 @@ import type {
 } from "../shared/types.js";
 import { ConversationStore, getDefaultConversationsPath } from "./conversation-store.js";
 import { buildSystemPrompt } from "./system-prompt.js";
+import { generateConversationTitle } from "./title-generator.js";
 import { createOpiCustomTools } from "./tools/excel-tools.js";
 
 function summarizeToolStart(toolName: string, args: Record<string, unknown> | undefined): ToolActivity {
@@ -140,6 +141,7 @@ export class OpiAgentEngine {
   private toolCallMap = new Map<string, ToolActivity>();
   private activeExcelPreviews: ExcelPreview[] = [];
   private currentConversationId: string = `conv-${Date.now()}`;
+  private currentTitle: string | null = null;
   private history: ChatMessage[] = [];
   private restoredContextPreamble = "";
 
@@ -168,6 +170,7 @@ export class OpiAgentEngine {
 
     await this.disposeSession();
     this.currentConversationId = record.id;
+    this.currentTitle = record.title;
     this.history = [...record.messages];
 
     // Provide concise transcript context so follow-up questions continue naturally
@@ -182,6 +185,7 @@ export class OpiAgentEngine {
     if (config.geminiApiKey.trim()) {
       await this.ensureSession(config);
     }
+    this.emitStream({ type: "conversations_changed", activeId: this.currentConversationId });
     this.emitStream({ type: "status", status: "ready" });
     return this.getHistory();
   }
@@ -190,9 +194,11 @@ export class OpiAgentEngine {
     this.conversationStore.delete(id);
     if (this.currentConversationId === id) {
       this.currentConversationId = `conv-${Date.now()}`;
+      this.currentTitle = null;
       this.history = [];
       this.restoredContextPreamble = "";
     }
+    this.emitStream({ type: "conversations_changed", activeId: this.currentConversationId });
     return this.conversationStore.list();
   }
 
@@ -200,11 +206,13 @@ export class OpiAgentEngine {
     this.saveCurrentConversation();
     await this.disposeSession();
     this.currentConversationId = `conv-${Date.now()}`;
+    this.currentTitle = null;
     this.history = [];
     this.restoredContextPreamble = "";
     if (config.geminiApiKey.trim()) {
       await this.ensureSession(config);
     }
+    this.emitStream({ type: "conversations_changed", activeId: this.currentConversationId });
     this.emitStream({ type: "status", status: "ready" });
   }
 
@@ -272,6 +280,26 @@ export class OpiAgentEngine {
           messageId: assistantMsgId,
           fullText: finalText,
         });
+        this.emitStream({ type: "conversations_changed", activeId: this.currentConversationId });
+
+        if (!this.currentTitle) {
+          const convId = this.currentConversationId;
+          const snapshotMessages = [...this.history];
+          void generateConversationTitle(trimmed, finalText, config.geminiApiKey).then((title) => {
+            if (!title) return;
+            if (this.currentConversationId === convId) {
+              this.currentTitle = title;
+            }
+            const existing = this.conversationStore.get(convId);
+            this.conversationStore.upsert({
+              id: convId,
+              title,
+              updatedAt: existing?.updatedAt ?? Date.now(),
+              messages: existing?.messages ?? snapshotMessages,
+            });
+            this.emitStream({ type: "conversations_changed", activeId: this.currentConversationId });
+          });
+        }
       }
       this.emitStream({ type: "status", status: "ready" });
     } catch (err) {
@@ -300,7 +328,7 @@ export class OpiAgentEngine {
     if (this.history.length === 0) return;
     this.conversationStore.upsert({
       id: this.currentConversationId,
-      title: deriveTitle(this.history),
+      title: this.currentTitle ?? deriveTitle(this.history),
       updatedAt: Date.now(),
       messages: this.history,
     });

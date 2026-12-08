@@ -3,7 +3,7 @@ import { basename, dirname, extname, isAbsolute, join, resolve } from "node:path
 import { defineTool } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import ExcelJS from "exceljs";
-import type { ExcelPreview, ExcelSheetPreview } from "../../shared/types.js";
+import type { ExcelCellPreview, ExcelPreview, ExcelSheetPreview } from "../../shared/types.js";
 
 export interface InspectExcelOptions {
   sheetName?: string;
@@ -16,6 +16,7 @@ export interface ExcelEditOperation {
   cell?: string;
   value?: string | number | boolean | null;
   formula?: string;
+  result?: string | number | boolean;
   row?: Array<string | number | boolean | null>;
   bold?: boolean;
   fillHex?: string;
@@ -190,7 +191,10 @@ export async function editExcelWorkbook(
     } else if (op.type === "set_formula" && op.cell && op.formula) {
       const formulaText = op.formula.startsWith("=") ? op.formula.slice(1) : op.formula;
       const cell = sheet.getCell(op.cell);
-      cell.value = { formula: formulaText };
+      cell.value =
+        op.result !== undefined
+          ? { formula: formulaText, result: op.result }
+          : { formula: formulaText };
       if (op.bold !== undefined) {
         cell.font = { ...(cell.font ?? {}), bold: op.bold };
       }
@@ -241,10 +245,26 @@ export async function editExcelWorkbook(
   return { path: absPath, backupPath, applied };
 }
 
+function extractPreviewCell(cell: ExcelJS.Cell): ExcelCellPreview {
+  const val = cell.value;
+  if (val === null || val === undefined) {
+    return { value: "" };
+  }
+  if (typeof val === "object" && "formula" in val) {
+    const formulaText = `=${val.formula}`;
+    const hasResult = "result" in val && val.result !== undefined && val.result !== null;
+    return {
+      value: hasResult ? String(val.result) : formulaText,
+      formula: formulaText,
+    };
+  }
+  return { value: formatCellValue(cell) };
+}
+
 export async function extractExcelPreview(
   filePath: string,
   workspaceDir: string,
-  maxRows = 20,
+  maxRows = 25,
   maxCols = 10
 ): Promise<ExcelPreview> {
   const absPath = resolveTargetPath(filePath, workspaceDir);
@@ -256,15 +276,15 @@ export async function extractExcelPreview(
     const totalCols = sheet.columnCount;
     const rowLimit = Math.min(totalRows, maxRows);
     const colLimit = Math.max(1, Math.min(totalCols, maxCols));
-    const rows: string[][] = [];
+    const rows: ExcelCellPreview[][] = [];
 
     for (let r = 1; r <= rowLimit; r++) {
       const row = sheet.getRow(r);
-      const cells: string[] = [];
+      const cells: ExcelCellPreview[] = [];
       for (let c = 1; c <= colLimit; c++) {
-        cells.push(formatCellValue(row.getCell(c)));
+        cells.push(extractPreviewCell(row.getCell(c)));
       }
-      if (cells.some((v) => v !== "")) {
+      if (cells.some((v) => v.value !== "" || v.formula !== undefined)) {
         rows.push(cells);
       }
     }
@@ -339,6 +359,9 @@ export function createOpiCustomTools(
             Type.Union([Type.String(), Type.Number(), Type.Boolean(), Type.Null()])
           ),
           formula: Type.Optional(Type.String({ description: "Excel formula, e.g. SUM(B2:B10)" })),
+          result: Type.Optional(
+            Type.Union([Type.String(), Type.Number(), Type.Boolean()])
+          ),
           row: Type.Optional(
             Type.Array(Type.Union([Type.String(), Type.Number(), Type.Boolean(), Type.Null()]))
           ),

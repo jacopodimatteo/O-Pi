@@ -59,7 +59,7 @@ export async function synthesizeSpeechWithGemini(
       {
         parts: [
           {
-            text: `Lies den folgenden Text klar, ruhig und natürlich vor:\n\n${trimmedText}`,
+            text: trimmedText,
           },
         ],
       },

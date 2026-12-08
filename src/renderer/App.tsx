@@ -1,4 +1,4 @@
-import { History, Plus, Settings, Trash2 } from "lucide-react";
+import { PanelLeft, Plus, Settings, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   AgentStatus,
@@ -46,8 +46,10 @@ export function App() {
   const [streamingActivities, setStreamingActivities] = useState<ToolActivity[]>([]);
   const [streamingPreviews, setStreamingPreviews] = useState<ExcelPreview[]>([]);
   const [setupOpen, setSetupOpen] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState<string>("");
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [lastMacropadHit, setLastMacropadHit] = useState<MacropadAction | null>(null);
 
@@ -85,12 +87,14 @@ export function App() {
 
   useEffect(() => {
     void (async () => {
-      const [loadedCfg, loadedHistory] = await Promise.all([
+      const [loadedCfg, loadedHistory, convList] = await Promise.all([
         window.opi.getConfig(),
         window.opi.getHistory(),
+        window.opi.listConversations(),
       ]);
       setConfig(loadedCfg);
       setMessages(loadedHistory);
+      setConversations(convList);
       if (!loadedCfg.geminiApiKey.trim()) {
         setSetupOpen(true);
       }
@@ -134,6 +138,9 @@ export function App() {
             preview,
           ]);
         }
+      } else if (event.type === "conversations_changed") {
+        setActiveConversationId(event.activeId);
+        void window.opi.listConversations().then(setConversations);
       } else if (event.type === "message_done") {
         setStreamingActivities((currentActs) => {
           setStreamingPreviews((currentPreviews) => {
@@ -198,6 +205,17 @@ export function App() {
     return undefined;
   }, [messages]);
 
+  const filteredConversations = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return conversations;
+    return conversations.filter((c) => c.title.toLowerCase().includes(q));
+  }, [conversations, searchQuery]);
+
+  const activeTitle = useMemo(() => {
+    const found = conversations.find((c) => c.id === activeConversationId);
+    return found?.title ?? "O-Pi";
+  }, [activeConversationId, conversations]);
+
   const sendPrompt = useCallback(
     async (explicitText?: string) => {
       if (isBusy) return;
@@ -211,7 +229,6 @@ export function App() {
       if (!textToSend) return;
 
       speech.stop();
-      setHistoryOpen(false);
       if (!explicitText) {
         setInputText("");
       }
@@ -295,20 +312,11 @@ export function App() {
 
   const handleNewTopic = async () => {
     speech.stop();
-    setHistoryOpen(false);
     setStreamingText("");
     setStreamingActivities([]);
     setStreamingPreviews([]);
     setMessages([]);
     await window.opi.newSession();
-  };
-
-  const handleToggleHistory = async () => {
-    if (!historyOpen) {
-      const list = await window.opi.listConversations();
-      setConversations(list);
-    }
-    setHistoryOpen((o) => !o);
   };
 
   const handleLoadConversation = async (id: string) => {
@@ -318,12 +326,14 @@ export function App() {
     setStreamingPreviews([]);
     const loaded = await window.opi.loadConversation(id);
     setMessages(loaded);
-    setHistoryOpen(false);
   };
 
   const handleDeleteConversation = async (id: string) => {
     const updated = await window.opi.deleteConversation(id);
     setConversations(updated);
+    if (id === activeConversationId) {
+      setMessages([]);
+    }
   };
 
   const statusLabel = (() => {
@@ -365,135 +375,163 @@ export function App() {
   );
 
   return (
-    <main className={`opi-main ${!hasConversation ? "is-empty" : ""}`}>
-      <header className="topbar" data-platform={window.opi.platform}>
-        <div className="topbar__title">
-          <span className="topbar__session">O-Pi</span>
-          <span className="topbar__separator">/</span>
-          <span className={`topbar__status ${statusClass}`} role="status">
-            <span className="topbar__status-dot" aria-hidden="true" />
-            {statusLabel}
-          </span>
-        </div>
+    <div className={`opi-shell ${sidebarOpen ? "" : "is-sidebar-collapsed"}`}>
+      {sidebarOpen && (
+        <aside className="sidebar" data-platform={window.opi.platform} aria-label="Gespräche">
+          <div className="sidebar__top">
+            <button type="button" className="sidebar__new" onClick={() => void handleNewTopic()}>
+              <Plus size={15} aria-hidden="true" />
+              <span>Neues Gespräch</span>
+            </button>
+            <input
+              type="search"
+              className="sidebar__search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Gespräche suchen…"
+              aria-label="Gespräche suchen"
+            />
+          </div>
 
-        <div className="topbar__actions">
-          <button
-            type="button"
-            className={`topbar__btn ${historyOpen ? "is-active" : ""}`}
-            onClick={() => void handleToggleHistory()}
-          >
-            <History size={15} aria-hidden="true" />
-            <span>Verlauf</span>
-          </button>
-          <button type="button" className="topbar__btn" onClick={() => void handleNewTopic()}>
-            <Plus size={15} aria-hidden="true" />
-            <span>Neu</span>
-          </button>
-          <button
-            type="button"
-            className="topbar__btn"
-            onClick={() => {
-              setHistoryOpen(false);
-              setLastMacropadHit(null);
-              setSetupOpen(true);
-            }}
-          >
-            <Settings size={15} aria-hidden="true" />
-            <span>Einstellungen</span>
-          </button>
-        </div>
-
-        {historyOpen && (
-          <div className="history-popover" role="dialog" aria-label="Gesprächsverlauf">
-            <div className="history-popover__header">
-              <span>Frühere Gespräche</span>
-              <button
-                type="button"
-                className="topbar__btn"
-                style={{ height: 24, padding: "0 8px", fontSize: 12 }}
-                onClick={() => setHistoryOpen(false)}
-              >
-                Schließen
-              </button>
-            </div>
-            <div className="history-popover__list">
-              {conversations.length === 0 ? (
-                <div className="history-popover__empty">
-                  Noch keine gespeicherten Gespräche.
+          <div className="sidebar__section">
+            <div className="sidebar__section-label">Gespräche</div>
+            <div className="sidebar__list">
+              {filteredConversations.length === 0 ? (
+                <div className="sidebar__empty">
+                  {conversations.length === 0
+                    ? "Noch keine Gespräche."
+                    : "Keine Treffer."}
                 </div>
               ) : (
-                conversations.map((c) => (
-                  <div key={c.id} className="history-item">
+                filteredConversations.map((c) => (
+                  <div
+                    key={c.id}
+                    className={`sidebar__item ${c.id === activeConversationId ? "is-active" : ""}`}
+                  >
                     <button
                       type="button"
-                      className="history-item__main"
+                      className="sidebar__item-btn"
                       onClick={() => void handleLoadConversation(c.id)}
                     >
-                      <div className="history-item__title">{c.title}</div>
-                      <div className="history-item__meta">
-                        {formatDateLabel(c.updatedAt)} · {c.messageCount} Nachrichten
-                      </div>
+                      <div className="sidebar__item-title">{c.title}</div>
+                      <div className="sidebar__item-meta">{formatDateLabel(c.updatedAt)}</div>
                     </button>
                     <button
                       type="button"
-                      className="history-item__del"
+                      className="sidebar__item-del"
                       title="Gespräch löschen"
                       aria-label="Gespräch löschen"
                       onClick={() => void handleDeleteConversation(c.id)}
                     >
-                      <Trash2 size={14} aria-hidden="true" />
+                      <Trash2 size={13} aria-hidden="true" />
                     </button>
                   </div>
                 ))
               )}
             </div>
           </div>
-        )}
-      </header>
 
-      {!hasConversation ? (
-        <section className="new-thread">
-          <div className="new-thread__hero">
-            <div className="new-thread__logo" aria-hidden="true">
-              π
-            </div>
-            <div className="new-thread__eyebrow">O-Pi Assistent</div>
-            <h1>Wie kann ich heute helfen?</h1>
+          <div className="sidebar__footer">
+            <button
+              type="button"
+              className="sidebar__footer-btn"
+              onClick={() => {
+                setLastMacropadHit(null);
+                setSetupOpen(true);
+              }}
+            >
+              <Settings size={15} aria-hidden="true" />
+              <span>Einstellungen</span>
+            </button>
           </div>
-
-          <div className="new-thread__composer">{composerElement}</div>
-
-          <div className="new-thread__suggestions">
-            {EXAMPLE_PROMPTS.map((prompt) => (
-              <button
-                key={prompt}
-                type="button"
-                className="new-thread__chip"
-                onClick={() => void sendPrompt(prompt)}
-              >
-                {prompt}
-              </button>
-            ))}
-          </div>
-        </section>
-      ) : (
-        <>
-          <div className="opi-canvas">
-            <MessageList
-              messages={messages}
-              streamingText={streamingText}
-              streamingActivities={streamingActivities}
-              streamingPreviews={streamingPreviews}
-              isBusy={isBusy}
-              onSpeakMessage={(text) => speech.speak(text)}
-              containerRef={messagesRef}
-            />
-          </div>
-          <footer className="composer">
-            <div className="composer__inner">{composerElement}</div>
-          </footer>
-        </>
+        </aside>
       )}
+
+      <main className={`opi-main ${!hasConversation ? "is-empty" : ""}`}>
+        <header className="topbar" data-platform={window.opi.platform}>
+          <div className="topbar__title">
+            <button
+              type="button"
+              className="topbar__toggle"
+              onClick={() => setSidebarOpen((o) => !o)}
+              title={sidebarOpen ? "Seitenleiste ausblenden" : "Seitenleiste einblenden"}
+              aria-label="Seitenleiste umschalten"
+            >
+              <PanelLeft size={16} aria-hidden="true" />
+            </button>
+            <span className="topbar__session">{hasConversation ? activeTitle : "O-Pi"}</span>
+            <span className="topbar__separator">/</span>
+            <span className={`topbar__status ${statusClass}`} role="status">
+              <span className="topbar__status-dot" aria-hidden="true" />
+              {statusLabel}
+            </span>
+          </div>
+
+          {!sidebarOpen && (
+            <div className="topbar__actions">
+              <button type="button" className="topbar__btn" onClick={() => void handleNewTopic()}>
+                <Plus size={15} aria-hidden="true" />
+                <span>Neu</span>
+              </button>
+              <button
+                type="button"
+                className="topbar__btn"
+                onClick={() => {
+                  setLastMacropadHit(null);
+                  setSetupOpen(true);
+                }}
+              >
+                <Settings size={15} aria-hidden="true" />
+                <span>Einstellungen</span>
+              </button>
+            </div>
+          )}
+        </header>
+
+        {!hasConversation ? (
+          <section className="new-thread">
+            <div className="new-thread__hero">
+              <div className="new-thread__logo" aria-hidden="true">
+                π
+              </div>
+              <div className="new-thread__eyebrow">O-Pi Assistent</div>
+              <h1>Wie kann ich heute helfen?</h1>
+            </div>
+
+            <div className="new-thread__composer">{composerElement}</div>
+
+            <div className="new-thread__suggestions">
+              {EXAMPLE_PROMPTS.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  className="new-thread__chip"
+                  onClick={() => void sendPrompt(prompt)}
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+          </section>
+        ) : (
+          <>
+            <div className="opi-canvas">
+              <MessageList
+                messages={messages}
+                streamingText={streamingText}
+                streamingActivities={streamingActivities}
+                streamingPreviews={streamingPreviews}
+                isBusy={isBusy}
+                onSpeakMessage={(text) => speech.speak(text)}
+                containerRef={messagesRef}
+              />
+            </div>
+            <footer className="composer">
+              <div className="composer__inner">{composerElement}</div>
+            </footer>
+          </>
+        )}
+      </main>
 
       <ActionToast message={toastMsg} />
 
@@ -528,6 +566,6 @@ export function App() {
           }}
         />
       )}
-    </main>
+    </div>
   );
 }
