@@ -1,64 +1,21 @@
 {
   "name": "o-pi",
+  "private": true,
   "version": "1.0.0",
-  "description": "O-Pi: A simplified, voice-first, accessible desktop AI assistant built on Pi for a mathematician",
   "license": "MIT",
-  "type": "module",
-  "main": "dist/main/index.js",
+  "packageManager": "pnpm@10.25.0",
   "scripts": {
-    "dev": "concurrently -k \"vite --config vite.config.ts\" \"npm run build:main && npm run build:preload && wait-on http://localhost:5173 && electron .\"",
-    "build": "npm run build:main && npm run build:preload && npm run build:renderer",
-    "build:main": "esbuild src/main/index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/main/index.js --sourcemap",
-    "build:preload": "esbuild src/preload/index.ts --bundle --platform=node --format=cjs --packages=external --outfile=dist/preload/index.cjs --sourcemap",
-    "build:renderer": "vite build --config vite.config.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "package:mac": "npm run build && electron-builder --mac",
-    "package:win": "npm run build && electron-builder --win"
-  },
-  "dependencies": {
-    "@earendil-works/pi-coding-agent": "^1.8.0",
-    "exceljs": "^4.4.0",
-    "hyperformula": "^3.5.0",
-    "katex": "^0.16.21",
-    "lucide-react": "^0.475.0",
-    "marked": "^15.0.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "dev": "pnpm --filter @pi-gui/desktop dev",
+    "build": "pnpm build:shared && pnpm --filter @pi-gui/desktop run build",
+    "build:shared": "pnpm --filter @pi-gui/session-driver build && pnpm --filter @pi-gui/catalogs build && pnpm --filter @pi-gui/extension-ui build && pnpm --filter @pi-gui/pi-sdk-driver build",
+    "typecheck": "pnpm build:shared && pnpm --filter @pi-gui/desktop run typecheck",
+    "package:mac": "pnpm build && pnpm --filter @pi-gui/desktop run package:mac",
+    "package:win": "pnpm build && pnpm --filter @pi-gui/desktop run package:win"
   },
   "devDependencies": {
-    "@types/katex": "^0.16.7",
-    "@types/node": "^22.13.0",
-    "@types/react": "^19.0.10",
-    "@types/react-dom": "^19.0.4",
-    "@vitejs/plugin-react": "^4.3.4",
-    "concurrently": "^9.1.2",
-    "electron": "^35.0.0",
-    "electron-builder": "^25.1.8",
-    "esbuild": "^0.25.0",
-    "typescript": "^5.7.3",
-    "vite": "^6.1.0",
-    "vitest": "^3.0.7",
-    "wait-on": "^8.0.2"
-  },
-  "build": {
-    "appId": "com.opi.assistant",
-    "productName": "O-Pi",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**/*",
-      "package.json"
-    ],
-    "mac": {
-      "category": "public.app-category.productivity",
-      "extendInfo": {
-        "NSMicrophoneUsageDescription": "O-Pi needs microphone access so you can dictate your questions by voice."
-      }
-    },
-    "win": {
-      "target": "nsis"
-    }
+    "@pi-gui/extension-ui": "workspace:*",
+    "@types/node": "^24.0.0",
+    "pnpm": "10.25.0",
+    "typescript": "^5.9.3"
   }
 }
