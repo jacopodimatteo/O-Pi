@@ -100,24 +100,24 @@ export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]["id"];
 /** Skills and extensions live in the settings nav but are their own app views. */
 export const CUSTOMIZE_SECTION_ID = "customize";
 
-/** The settings nav in one language: every section, then Skills and extensions. */
+const VISIBLE_SETTINGS_IDS = new Set<SettingsSection>([
+  "appearance",
+  "providers",
+  "models",
+  "shortcuts",
+]);
+
+/** The settings nav in one language: only user-relevant sections for O-Pi. */
 export function settingsNavItems(t: Translate) {
-  return [
-    ...SETTINGS_SECTIONS.map((section) => ({
+  return SETTINGS_SECTIONS.filter((section) => VISIBLE_SETTINGS_IDS.has(section.id)).map(
+    (section) => ({
       id: section.id,
       title: t(section.titleKey),
       group: t(section.groupKey),
       icon: section.icon,
       keywords: section.keywords,
-    })),
-    {
-      id: CUSTOMIZE_SECTION_ID,
-      title: t("settings.nav.customize"),
-      group: t("settings.group.customize"),
-      icon: <SkillIcon />,
-      keywords: ["skills", "extensions", "plugins", "slash commands", "tools"],
-    },
-  ];
+    }),
+  );
 }
 
 export function settingsSectionDefinition(section: SettingsSection): SettingsSectionDefinition {

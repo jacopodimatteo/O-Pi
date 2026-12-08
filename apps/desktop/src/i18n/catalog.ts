@@ -26,7 +26,7 @@ export interface LocaleDefinition {
 }
 
 /** Locale used for every fallback, and the one the key type is authored against. */
-export const defaultLocale = "de" as const;
+export const defaultLocale = "en" as const;
 
 /**
  * To add a language, run `pnpm i18n:new <tag> "<label>"`: it writes the catalog file
