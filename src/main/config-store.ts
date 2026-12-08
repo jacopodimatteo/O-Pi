@@ -1,0 +1,125 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import { dirname, join } from "node:path";
+import { DEFAULT_MACROPAD_BINDINGS, normalizeMacropadBindings } from "../shared/macropad.js";
+import type { AppConfig } from "../shared/types.js";
+
+export function createDefaultConfig(): AppConfig {
+  return {
+    geminiApiKey: process.env.GEMINI_API_KEY ?? "",
+    modelId: "gemini-2.5-flash",
+    workspaceDir: os.homedir(),
+    theme: "light-hc",
+    fontSize: 26,
+    speechRate: 0.9,
+    speechVoice: "",
+    speechLang: "en-US",
+    autoReadAloud: true,
+    globalMacropadShortcuts: true,
+    knobMode: "scroll",
+    macropad: { ...DEFAULT_MACROPAD_BINDINGS },
+  };
+}
+
+export function sanitizeConfig(raw: Partial<AppConfig> | null | undefined): AppConfig {
+  const defaults = createDefaultConfig();
+  if (!raw || typeof raw !== "object") {
+    return defaults;
+  }
+
+  const fontSize =
+    typeof raw.fontSize === "number" && Number.isFinite(raw.fontSize)
+      ? Math.min(42, Math.max(20, Math.round(raw.fontSize)))
+      : defaults.fontSize;
+
+  const speechRate =
+    typeof raw.speechRate === "number" && Number.isFinite(raw.speechRate)
+      ? Math.min(1.5, Math.max(0.6, Number(raw.speechRate.toFixed(2))))
+      : defaults.speechRate;
+
+  const theme =
+    raw.theme === "light-hc" || raw.theme === "dark-hc" || raw.theme === "pure-hc"
+      ? raw.theme
+      : defaults.theme;
+
+  const knobMode =
+    raw.knobMode === "scroll" || raw.knobMode === "fontSize" || raw.knobMode === "speechRate"
+      ? raw.knobMode
+      : defaults.knobMode;
+
+  const workspaceDir =
+    typeof raw.workspaceDir === "string" && raw.workspaceDir.trim().length > 0
+      ? raw.workspaceDir.trim()
+      : defaults.workspaceDir;
+
+  const geminiApiKey =
+    typeof raw.geminiApiKey === "string" && raw.geminiApiKey.trim().length > 0
+      ? raw.geminiApiKey.trim()
+      : defaults.geminiApiKey;
+
+  const modelId =
+    typeof raw.modelId === "string" && raw.modelId.trim().length > 0
+      ? raw.modelId.trim()
+      : defaults.modelId;
+
+  return {
+    geminiApiKey,
+    modelId,
+    workspaceDir,
+    theme,
+    fontSize,
+    speechRate,
+    speechVoice: typeof raw.speechVoice === "string" ? raw.speechVoice : defaults.speechVoice,
+    speechLang:
+      typeof raw.speechLang === "string" && raw.speechLang.trim().length > 0
+        ? raw.speechLang.trim()
+        : defaults.speechLang,
+    autoReadAloud:
+      typeof raw.autoReadAloud === "boolean" ? raw.autoReadAloud : defaults.autoReadAloud,
+    globalMacropadShortcuts:
+      typeof raw.globalMacropadShortcuts === "boolean"
+        ? raw.globalMacropadShortcuts
+        : defaults.globalMacropadShortcuts,
+    knobMode,
+    macropad: normalizeMacropadBindings(raw.macropad),
+  };
+}
+
+export class ConfigStore {
+  private readonly filePath: string;
+  private cached: AppConfig | null = null;
+
+  constructor(filePath: string) {
+    this.filePath = filePath;
+  }
+
+  get(): AppConfig {
+    if (this.cached) return this.cached;
+    try {
+      if (existsSync(this.filePath)) {
+        const raw = JSON.parse(readFileSync(this.filePath, "utf8")) as Partial<AppConfig>;
+        this.cached = sanitizeConfig(raw);
+        return this.cached;
+      }
+    } catch {
+      // Fall back to defaults if config file is unreadable or malformed.
+    }
+    this.cached = createDefaultConfig();
+    return this.cached;
+  }
+
+  save(next: Partial<AppConfig>): AppConfig {
+    const merged = sanitizeConfig({ ...this.get(), ...next });
+    const dir = dirname(this.filePath);
+    if (!existsSync(dir)) {
+      mkdirSync(dir, { recursive: true });
+    }
+    writeFileSync(this.filePath, JSON.stringify(merged, null, 2), "utf8");
+    this.cached = merged;
+    return merged;
+  }
+}
+
+export function getDefaultConfigPath(userDataDir: string): string {
+  return join(userDataDir, "o-pi-config.json");
+}

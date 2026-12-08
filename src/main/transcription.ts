@@ -1,0 +1,127 @@
+import type { ApiKeyTestResult, TranscriptionResult } from "../shared/types.js";
+
+const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta";
+
+export async function transcribeAudioWithGemini(
+  audioBase64: string,
+  mimeType: string,
+  apiKey: string,
+  languageHint = "en-US"
+): Promise<TranscriptionResult> {
+  if (!apiKey.trim()) {
+    return {
+      ok: false,
+      error: "No Gemini API key is configured. Please open Family Setup and add your Gemini API key.",
+    };
+  }
+
+  if (!audioBase64.trim()) {
+    return {
+      ok: false,
+      error: "No audio was captured. Please try speaking again.",
+    };
+  }
+
+  const cleanMimeType = mimeType.split(";")[0]?.trim() || "audio/webm";
+  const url = `${GEMINI_API_BASE}/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+    apiKey.trim()
+  )}`;
+
+  const prompt = [
+    `Transcribe the user's spoken audio verbatim.`,
+    `Language hint: ${languageHint}.`,
+    `The speaker is a mathematician, so pay careful attention to mathematical terms, Greek letters, variable names, and spreadsheet references (like "column B", "sheet 2", "integral", "matrix", "eigenvalue").`,
+    `Return ONLY the transcribed text, with natural punctuation and no commentary or quotation marks.`,
+    `If the audio is silent or unintelligible, return an empty string.`,
+  ].join(" ");
+
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [
+              { text: prompt },
+              {
+                inlineData: {
+                  mimeType: cleanMimeType,
+                  data: audioBase64,
+                },
+              },
+            ],
+          },
+        ],
+        generationConfig: {
+          temperature: 0,
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      const errBody = await response.text().catch(() => "");
+      if (response.status === 400 || response.status === 401 || response.status === 403) {
+        return {
+          ok: false,
+          error: "Your Gemini API key appears invalid or lacks permission. Please check it in Family Setup.",
+        };
+      }
+      if (response.status === 429) {
+        return {
+          ok: false,
+          error: "Gemini rate limit reached for voice transcription. Please wait a few seconds and try again.",
+        };
+      }
+      return {
+        ok: false,
+        error: `Voice transcription failed (${response.status}): ${errBody.slice(0, 180)}`,
+      };
+    }
+
+    const data = (await response.json()) as {
+      candidates?: Array<{
+        content?: { parts?: Array<{ text?: string }> };
+      }>;
+    };
+
+    const text =
+      data.candidates?.[0]?.content?.parts
+        ?.map((part) => part.text ?? "")
+        .join("")
+        .trim() ?? "";
+
+    return { ok: true, text };
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Could not reach Gemini for transcription: ${
+        err instanceof Error ? err.message : String(err)
+      }`,
+    };
+  }
+}
+
+export async function testGeminiApiKey(apiKey: string): Promise<ApiKeyTestResult> {
+  const trimmed = apiKey.trim();
+  if (!trimmed) {
+    return { ok: false, message: "Please enter a Gemini API key first." };
+  }
+
+  try {
+    const url = `${GEMINI_API_BASE}/models?key=${encodeURIComponent(trimmed)}`;
+    const response = await fetch(url, { method: "GET" });
+    if (response.ok) {
+      return { ok: true, message: "API key is valid and connected to Google Gemini." };
+    }
+    if (response.status === 400 || response.status === 401 || response.status === 403) {
+      return { ok: false, message: "Invalid API key. Please double-check the key from Google AI Studio." };
+    }
+    return { ok: false, message: `Gemini returned status ${response.status}.` };
+  } catch (err) {
+    return {
+      ok: false,
+      message: `Network error testing key: ${err instanceof Error ? err.message : String(err)}`,
+    };
+  }
+}
