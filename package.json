@@ -1,22 +1,62 @@
 {
   "name": "o-pi",
+  "productName": "O-Pi",
+  "version": "2.0.0",
   "private": true,
-  "version": "1.0.0",
+  "description": "Ein ruhiger Assistent zum Sprechen, Rechnen und Arbeiten mit Excel",
+  "author": "Jacopo Dimatteo",
   "license": "MIT",
-  "packageManager": "pnpm@10.25.0",
+  "type": "module",
+  "main": "out/main/index.js",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
-    "dev": "pnpm --filter @pi-gui/desktop dev",
-    "start": "pnpm build && pnpm --filter @pi-gui/desktop exec electron .",
-    "build": "pnpm build:shared && pnpm --filter @pi-gui/desktop run build",
-    "build:shared": "pnpm --filter @pi-gui/session-driver build && pnpm --filter @pi-gui/catalogs build && pnpm --filter @pi-gui/extension-ui build && pnpm --filter @pi-gui/pi-sdk-driver build",
-    "typecheck": "pnpm build:shared && pnpm --filter @pi-gui/desktop run typecheck",
-    "package:mac": "pnpm build && pnpm --filter @pi-gui/desktop run package:mac",
-    "package:win": "pnpm build && pnpm --filter @pi-gui/desktop run package:win"
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite build && electron .",
+    "typecheck": "tsc -p tsconfig.json",
+    "format": "prettier --write src tests scripts",
+    "test": "vitest run",
+    "test:e2e": "electron-vite build && playwright test",
+    "package:win": "electron-vite build && node scripts/package.mjs win32 x64",
+    "package:mac": "electron-vite build && node scripts/package.mjs darwin arm64"
+  },
+  "dependencies": {
+    "@aaif/goose-acp-client": "^1.63.0",
+    "@agentclientprotocol/sdk": "^2.9.1",
+    "@ironcalc/nodejs": "^0.9.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@xmldom/xmldom": "^0.9.12",
+    "fflate": "^0.8.4",
+    "katex": "^0.16.47",
+    "lucide-react": "^1.91.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "speech-rule-engine": "^4.1.6",
+    "zod": "^4.6.7"
+  },
+  "optionalDependencies": {
+    "@aaif/goose-binary-darwin-arm64": "1.63.0",
+    "@aaif/goose-binary-darwin-x64": "1.63.0",
+    "@aaif/goose-binary-win32-x64": "1.63.0"
   },
   "devDependencies": {
-    "@pi-gui/extension-ui": "workspace:*",
-    "@types/node": "^24.0.0",
-    "pnpm": "10.25.0",
-    "typescript": "^5.9.3"
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "prettier": "^3.10.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   }
 }
