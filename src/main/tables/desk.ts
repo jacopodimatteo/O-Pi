@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import type { TableSelection, TableView } from '../../shared/tables';
 import type { Backups } from './backups';
-import { parseCell, parseRange, rangeName, type RangeRef } from './refs';
+import { parseCell, parseRange, rangeName, type RangeRef } from '../../shared/refs';
 import { Workbook, type CellFill, type CellWrite, type WriteResult } from './workbook';
 import type { CellFormat } from './xlsx';
 
@@ -58,6 +58,10 @@ export class TableDesk {
       this.remember(to, table.path);
     }
     if (this.visibleChat === from) this.visibleChat = to;
+  }
+
+  discard(chat: string): void {
+    this.open.delete(chat);
   }
 
   private async place(chat: string, table: OpenTable): Promise<void> {

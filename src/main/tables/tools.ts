@@ -5,7 +5,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
 import type { TableDesk } from './desk';
-import { columnName, parseCell, shiftFormula } from './refs';
+import { columnName, parseCell, shiftFormula } from '../../shared/refs';
 
 /** Offers the spreadsheet panel to goose as tools. Only this computer can reach them, and only with the token. */
 

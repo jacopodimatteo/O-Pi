@@ -12,7 +12,7 @@ import {
   shiftFormula,
   type CellRef,
   type RangeRef,
-} from './refs';
+} from '../../shared/refs';
 import { XlsxFile, type CellFormat, type CellInput, type SheetInfo } from './xlsx';
 
 /** One workbook on disk: the file itself (XlsxFile) plus the calculated values (IronCalc). */

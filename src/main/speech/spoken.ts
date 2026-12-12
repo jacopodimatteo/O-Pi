@@ -3,7 +3,7 @@ import type { Nodes, Root, Table } from 'mdast';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import remarkParse from 'remark-parse';
-import * as sre from 'speech-rule-engine';
+import sre from 'speech-rule-engine';
 import { unified } from 'unified';
 import { normaliseMath } from '../../shared/markdown';
 

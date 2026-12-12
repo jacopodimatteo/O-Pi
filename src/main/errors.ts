@@ -1,3 +1,5 @@
+import { appendFileSync, statSync, truncateSync } from 'node:fs';
+
 /** Turns technical errors from Google, goose or the Excel layer into one German sentence he can act on. */
 
 const MESSAGES: [RegExp, string][] = [
@@ -41,6 +43,24 @@ const MESSAGES: [RegExp, string][] = [
   [/ENOENT|does not exist/i, 'Die Datei wurde nicht gefunden.'],
 ];
 
+const MAX_LOG_BYTES = 1024 * 1024;
+let logFile: string | null = null;
+
+/** Keeps the technical reports, for whoever helps him from afar. */
+export function logErrorsTo(path: string): void {
+  logFile = path;
+}
+
+function log(text: string): void {
+  if (!logFile) return;
+  try {
+    if ((statSync(logFile, { throwIfNoEntry: false })?.size ?? 0) > MAX_LOG_BYTES) truncateSync(logFile);
+    appendFileSync(logFile, `${new Date().toISOString()} ${text.slice(0, 4000)}\n`);
+  } catch {
+    // A full disk must not turn one problem into two.
+  }
+}
+
 export function germanError(error: unknown): string {
   const parts: string[] = [];
   for (let cause = error; cause instanceof Error; cause = cause.cause) {
@@ -51,6 +71,7 @@ export function germanError(error: unknown): string {
     );
   }
   const text = parts.join(' ') || String(error);
+  log(error instanceof Error && error.stack ? `${text}\n${error.stack}` : text);
   return (
     MESSAGES.find(([pattern]) => pattern.test(text))?.[1] ??
     'Das hat leider nicht geklappt. Bitte versuchen Sie es erneut.'

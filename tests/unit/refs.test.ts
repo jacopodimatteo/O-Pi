@@ -6,7 +6,7 @@ import {
   parseRange,
   rangeName,
   shiftFormula,
-} from '../../src/main/tables/refs';
+} from '../../src/shared/refs';
 
 test('column names and numbers match Excel', () => {
   expect([1, 26, 27, 702, 703, 16384].map(columnName)).toEqual(['A', 'Z', 'AA', 'ZZ', 'AAA', 'XFD']);

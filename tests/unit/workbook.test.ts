@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { beforeEach, expect, test } from 'vitest';
-import { parseRange } from '../../src/main/tables/refs';
+import { parseRange } from '../../src/shared/refs';
 import { Workbook } from '../../src/main/tables/workbook';
 
 let path: string;
