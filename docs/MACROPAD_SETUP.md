@@ -1,59 +1,36 @@
-# 3-Key + Rotary Knob USB Macropad Setup Guide
+# The small keypad
 
-O-Pi is designed to pair with a programmable **3-key + 1-rotary-knob USB macropad** (such as the mini mechanical macropad on Amazon, ASIN `B0GL7YG52T`).
+O-Pi works with a USB keypad with three keys and a knob, such as ASIN `B0GL7YG52T`. The keys also work while Excel is in front.
 
-Because the macropad stores keystrokes directly in its onboard memory, **you only need to program it once**—after that, it works on your grandfather's Mac or Windows PC automatically without running any extra background software.
-
----
-
-## 1. Recommended Key Mapping
-
-Program the macropad using its vendor configuration utility (or QMK/VIA if supported) with the following shortcuts:
-
-### On Windows (`Ctrl`)
-| Physical Input | O-Pi Action | Shortcut to Program |
+| Keypad | What it does | Default |
 |---|---|---|
-| **Key 1** | **Speak** (Start / Stop dictation) | `Ctrl + Shift + 1` |
-| **Key 2** | **Send** (Send or stop dictating & send) | `Ctrl + Shift + 2` |
-| **Key 3** | **Read Aloud** (Play / Pause / Replay) | `Ctrl + Shift + 3` |
-| **Knob Left (CCW)** | Scroll Up / Smaller Text / Slower Speech | `Ctrl + Shift + -` |
-| **Knob Right (CW)** | Scroll Down / Larger Text / Faster Speech | `Ctrl + Shift + =` |
-| **Knob Press (Click)** | **Stop Reading** | `Ctrl + Shift + 0` |
+| Key 1 | Sprechen: start and end dictation | `Ctrl+Alt+Shift+F1` |
+| Key 2 | Senden: send, also straight from dictation. Stops a running answer | `Ctrl+Alt+Shift+F2` |
+| Key 3 | Vorlesen: read, pause, continue | `Ctrl+Alt+Shift+F3` |
+| Press the knob | stop reading | `Ctrl+Alt+Shift+F4` |
+| Turn the knob left | scroll the chat up | `Ctrl+Alt+Shift+F5` |
+| Turn the knob right | scroll the chat down | `Ctrl+Alt+Shift+F6` |
 
-### On macOS (`Cmd` / `⌘`)
-If you are programming the macropad for a Mac, use `Cmd` (`Win`/`Command` key in most macropad configurators) instead of `Ctrl`:
+Earlier versions used `Ctrl+Shift+1` and similar. Excel uses some of those itself, so a keypad programmed for them needs new settings.
 
-| Physical Input | O-Pi Action | Shortcut to Program |
-|---|---|---|
-| **Key 1** | **Speak** | `Cmd + Shift + 1` |
-| **Key 2** | **Send** | `Cmd + Shift + 2` |
-| **Key 3** | **Read Aloud** | `Cmd + Shift + 3` |
-| **Knob Left (CCW)** | Scroll Up / Smaller Text / Slower Speech | `Cmd + Shift + -` |
-| **Knob Right (CW)** | Scroll Down / Larger Text / Faster Speech | `Cmd + Shift + =` |
-| **Knob Press (Click)** | **Stop Reading** | `Cmd + Shift + 0` |
+There are two ways to match keypad and O-Pi. One is enough.
 
-> **Tip:** You can also customize any of these shortcuts inside **Family Setup → Macropad** in O-Pi, and use the **Live Macropad Tester** to confirm every button and knob turn registers properly.
+**Program the keypad.** Enter the combinations above in the program of the manufacturer. The keypad remembers them, so any computer will do for this step.
 
----
+**Teach O-Pi.** Open "Einstellungen", then "Kleines Tastenfeld". Click a field and press the key or turn the knob. O-Pi accepts combinations with Ctrl or Alt, the function keys, and the volume and media keys. It refuses plain letters and digits, because he needs them for writing.
 
-## 2. Printable Desk Cheat Sheet (For Grandpa)
+If O-Pi shows "Diese Tasten benutzt schon ein anderes Programm", choose another combination.
 
-Cut or print this box and tape it right next to the 3-key keypad:
+## For the desk
 
 ```text
-+-------------------------------------------------------+
-|                    O-PI KEYPAD                        |
-|                                                       |
-|   [ Key 1 ]   SPEAK      Press once to talk.          |
-|                          Press again to stop.         |
-|                                                       |
-|   [ Key 2 ]   SEND       Send your question to O-Pi.  |
-|                          (Also stops talking & sends) |
-|                                                       |
-|   [ Key 3 ]   READ       Hear the answer aloud,       |
-|                          or pause / resume reading.   |
-|                                                       |
-|   ( Knob  )   TURN       Scroll page (or text size)   |
-|               PRESS      Stop reading immediately     |
-+-------------------------------------------------------+
++--------------------------------------------------+
+|  1  SPRECHEN   einmal drücken und sprechen,      |
+|                noch einmal drücken: fertig       |
+|  2  SENDEN     die Frage abschicken              |
+|  3  VORLESEN   Antwort anhören, Pause, weiter    |
+|                                                  |
+|  KNOPF DREHEN    im Gespräch blättern            |
+|  KNOPF DRÜCKEN   Vorlesen beenden                |
++--------------------------------------------------+
 ```

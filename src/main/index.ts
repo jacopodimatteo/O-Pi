@@ -11,6 +11,7 @@ import { registerKeys } from './keys';
 import { SettingsStore } from './settings';
 import { checkKey, transcribe } from './speech/gemini';
 import { Reader } from './speech/reader';
+import { spokenText } from './speech/spoken';
 import { JsonFile } from './store';
 import { Backups } from './tables/backups';
 import { TableDesk } from './tables/desk';
@@ -197,6 +198,7 @@ async function start(): Promise<void> {
 
   openWindow(TEXT_ZOOM[settings.settings.textSize]);
   useShortcuts();
+  void spokenText(''); // Loads the German rules for formulas now, so the first reading starts sooner.
   await desk.showChat('new');
   await chats.refreshList().catch(() => undefined); // Without the list he can still start a new chat.
 }

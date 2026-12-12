@@ -17,6 +17,7 @@ interface Request {
 
 export class FakeGemini {
   requests: Request[] = [];
+  keys = new Set<string>();
   title = 'Fibonacci-Zahlen';
   dictated = 'Berechne die Fibonacci-Zahlen.';
   failure: { status: number; message: string } | null = null;
@@ -48,6 +49,7 @@ export class FakeGemini {
   }
 
   private async handle(request: http.IncomingMessage, response: http.ServerResponse): Promise<void> {
+    this.keys.add(String(request.headers['x-goog-api-key']));
     let body = '';
     for await (const chunk of request) body += String(chunk);
     const path = request.url ?? '';

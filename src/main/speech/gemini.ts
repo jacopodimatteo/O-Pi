@@ -5,7 +5,9 @@ import type { Voice } from '../../shared/app';
 const BASE_URL = process.env.O_PI_GEMINI_URL ?? 'https://generativelanguage.googleapis.com';
 const DICTATION_MODEL = 'gemini-3.5-flash-lite';
 const VOICE_MODEL = 'gemini-3.8-flash-lite-tts';
-const CONNECT_TIMEOUT = 20_000;
+const ANSWER_TIMEOUT = 20_000;
+/** A long dictation is written down in one piece before the answer begins. */
+const DICTATION_TIMEOUT = 90_000;
 
 const DICTATION_PROMPT =
   'Schreibe dieses deutsche Diktat wörtlich auf. Der Sprecher ist Mathematiker und arbeitet mit Excel. ' +
@@ -19,9 +21,13 @@ interface GeminiReply {
   }[];
 }
 
-async function request(key: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
+async function request(
+  key: string,
+  path: string,
+  { body, signal, timeout = ANSWER_TIMEOUT }: { body?: unknown; signal?: AbortSignal; timeout?: number } = {},
+): Promise<Response> {
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(new Error('timed out')), CONNECT_TIMEOUT);
+  const timer = setTimeout(() => abort.abort(new Error('timed out')), timeout);
   const response = await fetch(`${BASE_URL}/v1beta/${path}`, {
     method: body ? 'POST' : 'GET',
     headers: { 'x-goog-api-key': key, 'content-type': 'application/json' },
@@ -39,16 +45,19 @@ export async function checkKey(key: string): Promise<void> {
 
 export async function transcribe(key: string, wav: Uint8Array): Promise<string> {
   const response = await request(key, `models/${DICTATION_MODEL}:generateContent`, {
-    contents: [
-      {
-        role: 'user',
-        parts: [
-          { text: DICTATION_PROMPT },
-          { inlineData: { mimeType: 'audio/wav', data: Buffer.from(wav).toString('base64') } },
-        ],
-      },
-    ],
-    generationConfig: { temperature: 0 },
+    timeout: DICTATION_TIMEOUT,
+    body: {
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            { text: DICTATION_PROMPT },
+            { inlineData: { mimeType: 'audio/wav', data: Buffer.from(wav).toString('base64') } },
+          ],
+        },
+      ],
+      generationConfig: { temperature: 0 },
+    },
   });
   const reply = (await response.json()) as GeminiReply;
   const parts = reply.candidates?.[0]?.content?.parts ?? [];
@@ -66,25 +75,23 @@ export async function* speak(
   voice: Voice,
   signal: AbortSignal,
 ): AsyncGenerator<Uint8Array> {
-  const response = await request(
-    key,
-    `models/${VOICE_MODEL}:streamGenerateContent?alt=sse`,
-    {
+  const response = await request(key, `models/${VOICE_MODEL}:streamGenerateContent?alt=sse`, {
+    signal,
+    body: {
       contents: [{ role: 'user', parts: [{ text }] }],
       generationConfig: {
         responseModalities: ['AUDIO'],
         speechConfig: { languageCode: 'de-DE', voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
       },
     },
-    signal,
-  );
+  });
   let received = false;
   let buffer = '';
   for await (const chunk of response.body!.pipeThrough(new TextDecoderStream())) {
     buffer += chunk;
     const events = buffer.split(/\r?\n\r?\n/);
     buffer = events.pop()!;
-    for (const event of [...events]) {
+    for (const event of events) {
       for (const pcm of samples(event)) {
         received = true;
         yield pcm;

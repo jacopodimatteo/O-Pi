@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { parseRange } from '../../src/shared/refs';
@@ -311,9 +311,15 @@ test('deleting a chat asks first and leaves the workbook alone', async ({ opi })
 
 test.describe('without a key', () => {
   test.use({ apiKey: '' });
-  test('O-Pi asks for it first', async ({ opi }) => {
-    const { page } = opi;
+  test('O-Pi asks for it first, stores it encrypted and uses it', async ({ opi }) => {
+    const { page, data } = opi;
     await expect(page.getByRole('heading', { name: 'Schlüssel von Google' })).toBeVisible();
     await expect(page.locator('.composer')).toHaveCount(0);
+    await page.getByLabel('Schlüssel', { exact: true }).fill(' new-key ');
+    await page.getByRole('button', { name: 'Speichern' }).click();
+    await ask(page, 'Hallo');
+    await expect(page.locator('.answer')).toContainText('Gern.');
+    expect(readFileSync(join(data, 'settings.json'), 'utf8')).not.toContain('new-key');
+    expect(opi.gemini.keys).toEqual(new Set(['new-key']));
   });
 });

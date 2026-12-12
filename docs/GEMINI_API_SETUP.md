@@ -1,47 +1,30 @@
-# Setting Up a Free Gemini API Key for O-Pi
+# The Google key for O-Pi
 
-O-Pi uses your own **Google Gemini API key** so there is **no fixed monthly subscription**. Google AI Studio offers a **free tier** on Gemini models, and you can optionally attach a Google Cloud billing account (credit card) for pay-as-you-go usage if you ever hit free rate limits.
+O-Pi uses Gemini through a key from Google AI Studio. There is no subscription. You do this once, for him.
 
----
+## Create the key
 
-## Step 1: Create Your API Key
+1. Open [aistudio.google.com/apikey](https://aistudio.google.com/apikey) and sign in with a Google account.
+2. Create a key in a project **without billing** to stay on the free tier, or in a project with billing to pay per use.
+3. Open O-Pi, paste the key and choose "Speichern". O-Pi checks it with Google and stores it encrypted for this Windows account. To replace it later, use "Einstellungen".
 
-1. Open **[Google AI Studio](https://aistudio.google.com/apikey)** in a web browser and sign in with a Google account.
-2. Click **Create API key**.
-3. Copy the generated key (it starts with `AIza...`).
+## Free or paid
 
----
+| | Free tier | Paid |
+|---|---|---|
+| Cost | none | per use, no monthly fee |
+| Limits | a fixed number of requests per minute and per day | much higher |
+| Your data | Google may use it to improve its products | not used for that |
 
-## Step 2: Free Tier vs. Paid Tier (Are They Really Free?)
+- Google shows the current limits of your project in AI Studio and the prices on its [pricing page](https://ai.google.dev/gemini-api/docs/pricing). Both change, so they are not repeated here.
+- A project with prepaid credit stops working when the credit is used up, even for models that have a free tier. O-Pi then says "Das Guthaben bei Google ist aufgebraucht". Add credit, or use a key from a project without billing.
+- On the free tier O-Pi says "Für heute ist das kostenlose Kontingent bei Google aufgebraucht" when the daily limit is reached.
+- With billing, set a budget alert so that no bill surprises you.
 
-- **Free Tier (No credit card required):**
-  - You pay **$0.00** for input and output tokens within Google's free per-minute / per-day rate limits.
-  - Trade-off: Google may use free-tier prompts/responses to improve its products (outside EEA/UK/Switzerland rules) and rate limits are tighter.
-- **Paid Tier (When you attach a credit card):**
-  - As soon as a project has billing enabled, **all** requests on that project are billed per token from the first request (not after a free allowance), with higher rate limits and no training on your data.
-  - You can set a monthly budget alert in Google Cloud Billing (e.g., €5 or $5/month).
+## Models
 
----
-
-## Step 3: Available Models & Estimated Cost (10–20 Prompts / Day)
-
-Assuming **10–20 prompts/day** (with typical ~1,500 input tokens + ~500 output tokens per prompt, plus ~20s voice dictation and ~45s Read Aloud via Gemini TTS per turn):
-
-| Role | Model | Paid Rate (per 1M tokens) | Est. Cost / Day (10–20 prompts) |
-|---|---|---|---|
-| **Chat / Excel (Default)** | `gemini-3.5-flash-lite` | $0.30 in / $2.50 out | **~$0.017 – $0.034 / day** (~$0.50–$1/mo) |
-| **Chat / Excel (Balanced)** | `gemini-3.8-flash` | $0.75 in / $3.75 out | **~$0.03 – $0.06 / day** (~$0.90–$1.80/mo) |
-| **Chat / Excel (Strong Math)** | `gemini-4-hydrogen` | $1.50 in / $7.50 out | **~$0.06 – $0.12 / day** (~$1.80–$3.60/mo) |
-| **Chat / Excel (Open)** | `gemma-4-31b-it` | $0.00 (Free) | **$0.00 / day** |
-| **Voice Dictation (STT)** | `gemini-3.5-flash-lite` | $0.30 in / $2.50 out | **~$0.002 / day** (included above) |
-| **Read Aloud (Gemini TTS)** | `gemini-3.8-flash-lite-tts` | $0.50 text in / $6.00 audio out | **~$0.07 – $0.14 / day** (~$2–$4/mo) |
-
-> **Tip:** If you want to keep costs near zero even on a paid account, switch **Voice Engine** in **Setup → Display & Voice** to **Built-in System Voice (Free / Offline)**, which uses your computer's native voice at $0.
-
----
-
-## Step 4: Enter the Key in O-Pi
-
-1. Open **O-Pi** and click **Setup** in the top-right corner (`Cmd/Ctrl + Shift + ,`).
-2. Paste your key into **Google Gemini API Key** and click **Test key**.
-3. Pick your preferred model (`Gemini 3.5 Flash-Lite` or `Gemini 4 Hydrogen`) and click **Save**.
+| Purpose | Model | Where in the code |
+|---|---|---|
+| Answers and Excel | `gemini-4-hydrogen` | `src/main/chat/engine.ts` |
+| Dictation | `gemini-3.5-flash-lite` | `src/main/speech/gemini.ts` |
+| Reading aloud | `gemini-3.8-flash-lite-tts` | `src/main/speech/gemini.ts` |

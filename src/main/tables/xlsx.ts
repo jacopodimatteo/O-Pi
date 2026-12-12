@@ -519,7 +519,7 @@ export class XlsxFile {
         const color = make('color', { rgb: `FF${format.textColor.toUpperCase()}` });
         const old = child(font, 'color');
         if (old) font.replaceChild(color, old);
-        else font.insertBefore(color, child(font, 'sz') ?? child(font, 'name') ?? null);
+        else font.insertBefore(color, child(font, 'name') ?? null);
       }
       xf.setAttribute('fontId', String(add(fonts, font)));
       xf.setAttribute('applyFont', '1');

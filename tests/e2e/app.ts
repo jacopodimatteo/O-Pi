@@ -28,7 +28,11 @@ export const test = base.extend<{ apiKey: string; opi: OPi }>({
       const app = await _electron.launch({
         // Set O_PI_APP to test a packaged app instead of the build in out/.
         ...(process.env.O_PI_APP && { executablePath: process.env.O_PI_APP }),
-        args: [...(process.env.O_PI_APP ? [] : ['.']), '--use-fake-device-for-media-stream'],
+        args: [
+          ...(process.env.O_PI_APP ? [] : ['.']),
+          '--use-fake-device-for-media-stream',
+          '--use-mock-keychain',
+        ],
         env: {
           ...(process.env as Record<string, string>),
           O_PI_DATA_DIR: root,
