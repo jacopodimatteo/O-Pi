@@ -1,0 +1,58 @@
+/** Turns technical errors from Google, goose or the Excel layer into one German sentence he can act on. */
+
+const MESSAGES: [RegExp, string][] = [
+  [
+    /credits_exhausted|prepayment credits|add more credits|\b402\b/i,
+    'Das Guthaben bei Google ist aufgebraucht. Bitte laden Sie es auf oder bitten Sie Ihre Familie darum.',
+  ],
+  [/PerDay/i, 'Für heute ist das kostenlose Kontingent bei Google aufgebraucht. Morgen geht es weiter.'],
+  [
+    /rate limit|quota|resource_exhausted|\b429\b/i,
+    'Google nimmt im Moment keine weiteren Anfragen an. Bitte warten Sie eine Minute und versuchen Sie es dann erneut.',
+  ],
+  [
+    /api[ _]key|api_key|unauthenticated|permission_denied|authentication|\b40[13]\b/i,
+    'Google nimmt den Schlüssel nicht an. Bitte prüfen Sie ihn unter „Einstellungen“.',
+  ],
+  [
+    /could not connect|fetch failed|network|enotfound|econnre|etimedout|eai_again|timed? ?out/i,
+    'Es besteht keine Verbindung zum Internet. Bitte prüfen Sie die Verbindung und versuchen Sie es erneut.',
+  ],
+  [
+    /overloaded|unavailable|server error|internal error|\b5\d\d\b/i,
+    'Google ist im Moment überlastet. Bitte versuchen Sie es gleich noch einmal.',
+  ],
+  [
+    /open in Excel and therefore locked/i,
+    'Die Datei ist gerade in Excel geöffnet. Bitte schließen Sie sie dort und versuchen Sie es erneut.',
+  ],
+  [
+    /changed outside O-Pi/i,
+    'Die Datei wurde inzwischen außerhalb von O-Pi geändert. Die letzte Änderung lässt sich hier nicht mehr zurücknehmen.',
+  ],
+  [/Only \.xlsx/i, 'O-Pi kann nur Excel-Dateien mit der Endung .xlsx oder .xlsm öffnen.'],
+  [
+    /not a readable \.xlsx|not an Excel workbook|workbook is damaged/i,
+    'Diese Datei lässt sich nicht öffnen. Vielleicht ist sie beschädigt oder mit einem Kennwort geschützt.',
+  ],
+  [/too large to open/i, 'Diese Datei ist zu groß, um sie hier anzuzeigen.'],
+  [/array formula/i, 'Diese Zelle gehört zu einer Matrixformel und lässt sich nicht einzeln ändern.'],
+  [/column heading/i, 'Diese Zelle ist eine Spaltenüberschrift und braucht einen Text.'],
+  [/ENOENT|does not exist/i, 'Die Datei wurde nicht gefunden.'],
+];
+
+export function germanError(error: unknown): string {
+  const parts: string[] = [];
+  for (let cause = error; cause instanceof Error; cause = cause.cause) {
+    parts.push(
+      cause.message,
+      (cause as NodeJS.ErrnoException).code ?? '',
+      JSON.stringify((cause as { data?: unknown }).data ?? ''),
+    );
+  }
+  const text = parts.join(' ') || String(error);
+  return (
+    MESSAGES.find(([pattern]) => pattern.test(text))?.[1] ??
+    'Das hat leider nicht geklappt. Bitte versuchen Sie es erneut.'
+  );
+}

@@ -33,8 +33,8 @@ export interface SheetView {
 export interface TableView {
   path: string;
   fileName: string;
-  sheets: SheetView[];
-  activeSheet: string;
+  sheetNames: string[];
+  sheet: SheetView;
   highlight: string | null;
   canUndo: boolean;
 }
