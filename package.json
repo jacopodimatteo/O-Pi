@@ -23,25 +23,8 @@
     "package:mac": "electron-vite build && node scripts/package.mjs darwin arm64"
   },
   "dependencies": {
-    "@aaif/goose-acp-client": "^1.63.0",
-    "@agentclientprotocol/sdk": "^2.9.1",
     "@ironcalc/nodejs": "^0.9.1",
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "@xmldom/xmldom": "^0.9.12",
-    "fflate": "^0.8.4",
-    "katex": "^0.16.47",
-    "lucide-react": "^1.91.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-markdown": "^10.1.0",
-    "rehype-katex": "^7.0.1",
-    "remark-gfm": "^4.0.1",
-    "remark-math": "^6.0.0",
-    "remark-parse": "^11.0.0",
-    "speech-rule-engine": "^4.1.6",
-    "unified": "^11.0.5",
-    "unist-util-visit": "^5.2.0",
-    "zod": "^4.6.7"
+    "speech-rule-engine": "^4.1.6"
   },
   "optionalDependencies": {
     "@aaif/goose-binary-darwin-arm64": "1.63.0",
@@ -49,17 +32,34 @@
     "@aaif/goose-binary-win32-x64": "1.63.0"
   },
   "devDependencies": {
+    "@aaif/goose-acp-client": "^1.63.0",
+    "@agentclientprotocol/sdk": "^2.9.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@playwright/test": "^1.66.0",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "@xmldom/xmldom": "^0.9.12",
     "electron": "^45.4.1",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
+    "fflate": "^0.8.4",
+    "katex": "^0.16.47",
+    "lucide-react": "^1.91.0",
     "prettier": "^3.10.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "remark-parse": "^11.0.0",
     "typescript": "^6.0.3",
+    "unified": "^11.0.5",
+    "unist-util-visit": "^5.2.0",
     "vite": "^8.4.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
   }
 }

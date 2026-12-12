@@ -254,9 +254,10 @@ test('Stopp ends an answer, and goose may crash without losing the chat', async 
 
   await ask(page, 'Und weiter?');
   await expect(page.locator('.answer').nth(1)).toContainText('Lange Antwort.');
-  await opi.app.evaluate(({ app }) => {
-    const { pid } = app.getAppMetrics()[0]!;
-    process.getBuiltinModule('node:child_process').execSync(`pkill -P ${pid} goose`);
+  await opi.app.evaluate(() => {
+    const command =
+      process.platform === 'win32' ? 'taskkill /F /T /IM goose.exe' : `pkill -P ${process.pid} goose`;
+    process.getBuiltinModule('node:child_process').execSync(command);
   });
   await expect(page.getByRole('alert')).toBeVisible();
   gemini.pause = 0;

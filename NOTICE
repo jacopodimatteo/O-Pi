@@ -1,0 +1,14 @@
+O-Pi contains the following software by others, unchanged:
+
+goose, https://github.com/aaif-goose/goose
+  Copyright Block, Inc. and the goose contributors. Apache License 2.0, see goose-APACHE-2.0.txt.
+  O-Pi runs the published goose program as its engine. The colours and layout of the window follow
+  goose's desktop app.
+
+IronCalc, https://github.com/ironcalc/IronCalc, MIT or Apache License 2.0
+speech-rule-engine, https://github.com/zorkow/speech-rule-engine, Apache License 2.0
+uv, https://github.com/astral-sh/uv, MIT or Apache License 2.0
+Electron, https://github.com/electron/electron, MIT
+
+Microsoft Visual C++ runtime (msvcp140.dll, vcruntime140.dll, vcruntime140_1.dll)
+  Copyright Microsoft Corporation. Distributed under the terms for redistributable files of Visual Studio.

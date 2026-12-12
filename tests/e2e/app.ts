@@ -26,7 +26,9 @@ export const test = base.extend<{ apiKey: string; opi: OPi }>({
     const folder = mkdtempSync(join(tmpdir(), 'o-pi-docs-'));
     const launch = async () => {
       const app = await _electron.launch({
-        args: ['.', '--use-fake-device-for-media-stream'],
+        // Set O_PI_APP to test a packaged app instead of the build in out/.
+        ...(process.env.O_PI_APP && { executablePath: process.env.O_PI_APP }),
+        args: [...(process.env.O_PI_APP ? [] : ['.']), '--use-fake-device-for-media-stream'],
         env: {
           ...(process.env as Record<string, string>),
           O_PI_DATA_DIR: root,
