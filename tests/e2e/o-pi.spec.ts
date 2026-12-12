@@ -289,6 +289,30 @@ test('settings change the text size and the keys, and stay after a restart', asy
   expect(registered).toBe(true);
 });
 
+test('on a small screen the table gets the room, and a labelled button brings the chats back', async ({
+  opi,
+}) => {
+  const { page } = opi;
+  // O-Pi fills the screen when it starts. Only then can the window become smaller.
+  await expect
+    .poll(() => opi.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.isMaximized()))
+    .toBe(true);
+  await opi.app.evaluate(({ BrowserWindow }) => {
+    const window = BrowserWindow.getAllWindows()[0]!;
+    window.unmaximize();
+    window.setSize(1024, 720);
+  });
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThan(1000);
+  await expect(page.getByRole('button', { name: 'Neuer Chat' })).toBeVisible();
+  writesFibonacci(opi);
+  await ask(page, 'Fibonacci bitte');
+  await expect(page.locator('.table-panel')).toBeVisible();
+  await expect(page.locator('.sidebar')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Tabelle schließen' })).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: 'Chats', exact: true }).click();
+  await expect(page.locator('.chat-row')).toHaveText('Fibonacci-Zahlen');
+});
+
 test('deleting a chat asks first and leaves the workbook alone', async ({ opi }) => {
   const { page, folder } = opi;
   writesFibonacci(opi);

@@ -37,13 +37,19 @@ export function Transcript({ ref, chat, reading, showsSidebar, onToggleSidebar, 
         follows.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80;
       }}
     >
-      <button
-        className="icon-button sidebar-toggle"
-        onClick={onToggleSidebar}
-        aria-label={showsSidebar ? 'Seitenleiste ausblenden' : 'Seitenleiste einblenden'}
-      >
-        <PanelLeft />
-      </button>
+      {showsSidebar ? (
+        <button
+          className="icon-button sidebar-toggle"
+          onClick={onToggleSidebar}
+          aria-label="Seitenleiste ausblenden"
+        >
+          <PanelLeft />
+        </button>
+      ) : (
+        <button className="button sidebar-toggle" onClick={onToggleSidebar}>
+          <PanelLeft /> Chats
+        </button>
+      )}
       {count === 0 && !chat.isLoading && <Welcome />}
       {chat.messages.map((message) =>
         message.role === 'user' ? (

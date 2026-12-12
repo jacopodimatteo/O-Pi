@@ -32,6 +32,8 @@ export const test = base.extend<{ apiKey: string; opi: OPi }>({
           ...(process.env.O_PI_APP ? [] : ['.']),
           '--use-fake-device-for-media-stream',
           '--use-mock-keychain',
+          // The screen of the Windows test machine is far smaller than his.
+          ...(process.env.CI ? ['--force-device-scale-factor=0.5'] : []),
         ],
         env: {
           ...(process.env as Record<string, string>),
