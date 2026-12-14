@@ -1,0 +1,80 @@
+"""One local Hermes profile. Keep workbook data outside the replaceable package."""
+import json
+import os
+import subprocess
+import threading
+from hashlib import sha256
+from pathlib import Path
+from uuid import uuid4
+
+from hermes_constants import get_hermes_home
+
+PLUGIN = Path(__file__).resolve().parent
+LOCK = threading.Lock()
+
+
+def folder():
+    return Path.home() / "O-Pi Tabellen"
+
+
+def state_file(session):
+    key = sha256(session.encode()).hexdigest()
+    return get_hermes_home() / "plugin-data" / "tabellen" / (key + ".json")
+
+
+def invoke(name, args):
+    folder().mkdir(exist_ok=True)
+    node = PLUGIN / ("node.exe" if os.name == "nt" else "node")
+    data = dict(name=name, args=args, folder=str(folder()),
+                backups=str(get_hermes_home() / "plugin-data" / "tabellen" / "backups"))
+    proc = subprocess.run([str(node), str(PLUGIN / "worker.cjs")],
+                          input=json.dumps(data).encode(), capture_output=True,
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), check=True)
+    return json.loads(proc.stdout)
+
+
+def handle(name, args):
+    from gateway.session_context import get_session_env
+    from hermes_cli.plugin_events import broadcast_plugin_event
+    session = get_session_env("HERMES_SESSION_ID", "")
+    if not session:
+        return json.dumps({"error": "Bitte öffnen Sie ein Gespräch."})
+    with LOCK:
+        if folder().is_symlink():
+            return json.dumps({"error": "Bitte verwenden Sie den ursprünglichen Tabellenordner."})
+        if name == "table_list":
+            folder().mkdir(exist_ok=True)
+            return json.dumps(sorted(p.name for p in folder().iterdir() if p.is_file()
+                              and not p.is_symlink() and not p.name.startswith("~$")
+                              and p.suffix.lower() in (".xlsx", ".xlsm")))
+        dest = state_file(session)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            result = invoke(name, args)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return json.dumps({"error": "Bitte prüfen Sie die Datei vor einem erneuten Versuch."})
+        if "error" in result:
+            return json.dumps(result, ensure_ascii=False)
+        # A display failure after saving must never cause a second write.
+        try:
+            tmp = dest.with_suffix("." + uuid4().hex)
+            tmp.write_text(json.dumps(result["selection"]), encoding="utf-8")
+            tmp.replace(dest)
+            broadcast_plugin_event("tabellen", "show", {"session": session})
+        except Exception:
+            return result["message"] + " Die Anzeige ist nicht verfügbar. Bitte wiederholen Sie nur die Anzeige."
+        return result["message"]
+
+
+def register(ctx):
+    schemas = json.loads((PLUGIN / "tools.json").read_bytes())
+    schemas.append(dict(name="table_list", description="List available Excel filenames.",
+                        inputSchema={"type": "object", "properties": {}}))
+    for tool in schemas:
+        params = tool["inputSchema"]
+        if "path" in params["properties"]:
+            params["properties"]["path"]["description"] = "Filename only in O-Pi Tabellen, e.g. Zahlen.xlsx."
+        schema = dict(name=tool["name"], parameters=params, description=tool["description"] +
+                      " Use only these tools for Excel. Never repeat the table in chat. Reply in formal German (Sie).")
+        ctx.register_tool(name=tool["name"], toolset="tabellen", schema=schema,
+                          handler=lambda args, _name=tool["name"], **kw: handle(_name, args))
