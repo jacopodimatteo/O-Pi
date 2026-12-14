@@ -76,7 +76,7 @@ async function readJson(request: http.IncomingMessage): Promise<unknown> {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
-function tableTools(desk: TableDesk, chat: string): McpServer {
+export function tableTools(desk: TableDesk, chat: string): McpServer {
   const server = new McpServer({ name: 'tabellen', version: '1.0.0' }, { instructions: INSTRUCTIONS });
   const answer = async (work: () => Promise<unknown>) => {
     try {

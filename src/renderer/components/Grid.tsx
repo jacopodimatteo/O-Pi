@@ -21,7 +21,7 @@ interface Props {
   highlight: string | null;
   selection: string | null;
   onSelect: (range: string | null) => void;
-  onType: (cell: string, text: string) => void;
+  onType?: (cell: string, text: string) => void;
 }
 
 interface Editing {
@@ -170,6 +170,7 @@ export function Grid({ sheet, zoom, highlight, selection, onSelect, onType }: Pr
   };
 
   const edit = (ref: CellRef, text?: string) => {
+    if (!onType) return;
     const cell = rows.get(ref.row)?.find((other) => other.col === ref.col);
     isCommitted.current = false;
     setEditing({ ref, text: text ?? cell?.source ?? '' });
@@ -180,7 +181,7 @@ export function Grid({ sheet, zoom, highlight, selection, onSelect, onType }: Pr
     const { ref, text } = editing;
     const before = rows.get(ref.row)?.find((other) => other.col === ref.col)?.source ?? '';
     setEditing(null);
-    if (text !== before) onType(cellName(ref), text);
+    if (text !== before) onType?.(cellName(ref), text);
     if (move) goTo({ row: Math.min(rowCount, ref.row + 1), col: ref.col });
     scroller.current?.focus();
   };
@@ -210,7 +211,7 @@ export function Grid({ sheet, zoom, highlight, selection, onSelect, onType }: Pr
       });
     } else if (event.key === 'Escape') onSelect(null);
     else if (event.key === 'F2') edit(ref);
-    else if (event.key === 'Delete' || event.key === 'Backspace') onType(cellName(ref), '');
+    else if (event.key === 'Delete' || event.key === 'Backspace') onType?.(cellName(ref), '');
     else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) edit(ref, event.key);
     else return;
     event.preventDefault();

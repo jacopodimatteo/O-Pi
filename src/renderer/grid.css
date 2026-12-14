@@ -1,0 +1,116 @@
+.grid {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline-offset: -3px;
+  line-height: 1.2;
+  user-select: none;
+  touch-action: pan-x pan-y;
+}
+
+.grid-content {
+  position: relative;
+  min-width: 100%;
+  overflow: clip;
+}
+
+.grid-content .grid-lines > div,
+.cell,
+.highlight,
+.selection,
+.cell-input,
+.column-heads > div,
+.row-heads > div {
+  position: absolute;
+}
+
+.grid-lines > div {
+  border-bottom: 1px solid #dfe3e8;
+}
+
+.grid-lines > .column-line {
+  border-right: 1px solid #dfe3e8;
+  border-bottom: 0;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  padding: 0 0.4em;
+  overflow: hidden;
+  white-space: pre;
+}
+
+.cell[data-kind='number'] {
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell[data-kind='boolean'],
+.cell[data-kind='error'] {
+  justify-content: center;
+}
+
+.cell[data-kind='error'] {
+  color: var(--recording);
+}
+
+.highlight,
+.selection {
+  pointer-events: none;
+}
+
+.highlight {
+  border: 3px solid var(--highlight);
+  background: #fff0c2;
+  mix-blend-mode: multiply; /* Keeps the numbers under it as dark as the others. */
+}
+
+.selection {
+  border: 3px solid var(--accent);
+  background: rgb(11 87 194 / 8%);
+}
+
+.cell-input {
+  z-index: 1;
+  min-width: 10em;
+  padding: 0 0.4em;
+  border: 3px solid var(--accent);
+  outline: 0;
+  background: #fff;
+}
+
+.column-heads,
+.row-heads {
+  position: sticky;
+  z-index: 2;
+  background: var(--background-soft);
+  color: var(--text-soft);
+  font-weight: 600;
+}
+
+.column-heads {
+  z-index: 3;
+  top: 0;
+  width: 100%;
+}
+
+.column-heads > div,
+.row-heads > div {
+  display: grid;
+  place-items: center;
+  border: 0 solid var(--border);
+  border-width: 0 1px 1px 0;
+  background: var(--background-soft);
+}
+
+.column-heads > div[data-selected],
+.row-heads > div[data-selected] {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.row-heads {
+  left: 0;
+  height: 0;
+}
