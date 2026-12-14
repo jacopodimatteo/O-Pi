@@ -1,5 +1,13 @@
 # O-Pi
 
+## Hermes Desktop
+
+Use the [German setup guide](hermes/README.md) with the **O-Pi-Hermes-Windows-x64** artifact from the Windows workflow. Extract both archives if GitHub wraps the package in another ZIP. The plugin adds a workbook pane and six tools to the original Hermes app. It keeps its data separate from both app installations. The stand-alone O-Pi app remains available below.
+
+To build the plugin on a development machine, run `npm ci`, `node hermes/test.mjs`, then `node hermes/windows.mjs`. The output is `dist/O-Pi-Hermes-Windows-x64.zip`. Use a local, single-user Hermes profile with no remote clients. The plugin limits its own tools to the workbook folder. Other tools in the host have their own permissions.
+
+## Stand-alone O-Pi
+
 O-Pi is a German desktop assistant for a retired mathematician who still does research, sees poorly and finds Excel hard to use. He speaks a question, O-Pi answers, and the workbook it works on lies beside the chat in large type.
 
 ![O-Pi with a workbook beside the chat](docs/o-pi.png)

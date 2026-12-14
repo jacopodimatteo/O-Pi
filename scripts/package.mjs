@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Arch, build, Platform } from 'electron-builder';
+import { CPP_RUNTIME } from './windows-runtime.mjs';
 import { unzipSync } from 'fflate';
 
 const [platform, arch] = process.argv.slice(2);
@@ -22,12 +23,6 @@ const UV_VERSION = '0.11.11';
 const UV_CHECKSUMS = {
   'uv.exe': 'b1645e948603c12dd741987d0c072471195e18dd299b42334477ceac694f0af8',
   'uvx.exe': '0305c488dc29c16df1483c02a902d21a6798b0744f8e9eb34271d6b3e4bf6e2a',
-};
-// goose.exe needs Microsoft's C++ runtime, which a fresh Windows does not have.
-const CPP_RUNTIME = {
-  url: 'https://download.visualstudio.microsoft.com/download/pr/45d3b8dd-bced-4b37-9974-142f748d710c/4aaf54db0bfc9435f7c3660e1a00237a4b556042bfeea64bde44c2e0194e6ee5/Microsoft.VC.14.44.17.14.CRT.Redist.X64.base.vsix',
-  sha256: '4aaf54db0bfc9435f7c3660e1a00237a4b556042bfeea64bde44c2e0194e6ee5',
-  files: ['msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll'],
 };
 
 rmSync(stage, { recursive: true, force: true });

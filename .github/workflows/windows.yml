@@ -35,3 +35,32 @@ jobs:
         with:
           name: test-results
           path: test-results
+
+  hermes:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node hermes/test.mjs
+      - run: node hermes/windows.mjs
+      - name: Test the extracted kit in an isolated profile
+        shell: pwsh
+        run: |
+          Expand-Archive dist/O-Pi-Hermes-Windows-x64.zip -DestinationPath "$env:RUNNER_TEMP/kit"
+          $env:HERMES_HOME = "$env:RUNNER_TEMP/hermes"
+          New-Item -ItemType Directory -Path $env:HERMES_HOME
+          Set-Content "$env:HERMES_HOME/config.yaml" "display: {}"
+          Set-Location "$env:RUNNER_TEMP/kit/O-Pi"
+          .\tabellen\node.exe install.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Install failed" }
+          .\tabellen\node.exe install.cjs
+          if ($LASTEXITCODE -ne 0) { throw "Upgrade failed" }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: O-Pi-Hermes-Windows-x64
+          path: dist/O-Pi-Hermes-Windows-x64.zip
