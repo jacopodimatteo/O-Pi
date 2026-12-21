@@ -77,6 +77,12 @@ def handle(name, args):
         return result["message"]
 
 
+GUIDE = (" Use only these tools for Excel. Reply in formal German (Sie) and in plain words: no formulas,"
+         " function names, colour codes, tool names or menu paths unless the user asks. Call the pane the"
+         " Tabellenfenster. Never repeat the table in chat. Change a workbook only when the user asks for"
+         " that change. Charts are not possible here: say so in one sentence and change nothing.")
+
+
 def register(ctx):
     schemas = json.loads((PLUGIN / "tools.json").read_bytes())
     schemas.append(dict(name="table_list", description="List available Excel filenames.",
@@ -86,6 +92,6 @@ def register(ctx):
         if "path" in params["properties"]:
             params["properties"]["path"]["description"] = "Filename only in O-Pi Tabellen, e.g. Zahlen.xlsx."
         schema = dict(name=tool["name"], parameters=params, description=tool["description"] +
-                      " Use only these tools for Excel. Never repeat the table in chat. Reply in formal German (Sie).")
+                      GUIDE)
         ctx.register_tool(name=tool["name"], toolset="tabellen", schema=schema,
                           handler=lambda args, _name=tool["name"], **kw: handle(_name, args))
