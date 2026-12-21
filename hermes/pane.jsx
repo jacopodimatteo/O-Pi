@@ -10,18 +10,19 @@ export default {
       const [data, setData] = useState({});
       const [selection, select] = useState(null);
       const pane = useRef(null);
-      useEffect(() => {
-        let request = 0;
-        async function load() {
-          const seq = ++request;
-          const result = await ctx
-            .rest('/view?session=' + encodeURIComponent(session))
-            .catch(() => ({ error: 'Die Tabelle ist gerade nicht verfügbar.' }));
-          if (seq === request) {
-            select(null);
-            setData(result);
-          }
+      const request = useRef(0);
+      async function load(sheet) {
+        const seq = ++request.current;
+        const query = '/view?session=' + encodeURIComponent(session);
+        const result = await ctx
+          .rest(sheet ? query + '&sheet=' + encodeURIComponent(sheet) : query)
+          .catch(() => ({ error: 'Die Tabelle ist gerade nicht verfügbar.' }));
+        if (seq === request.current) {
+          select(null);
+          setData(result);
         }
+      }
+      useEffect(() => {
         if (session) load();
         const stop = ctx.onEvent('plugin.tabellen.show', ({ payload }) => {
           if (!session || session !== payload.session) return;
@@ -29,7 +30,7 @@ export default {
           load();
         });
         return () => {
-          ++request;
+          ++request.current;
           stop();
         };
       }, [session]);
@@ -39,6 +40,9 @@ export default {
           <style>{`.opi-sheet{display:flex;flex-direction:column;height:100%;background:white;color:#15181d;font:19px/1.4 system-ui;--text:#15181d;--background-soft:#edf2f6;--text-soft:#304859;--border:#c9ced6;--accent:#0b57c2;--accent-soft:#dfeafb;--highlight:#c68300;--recording:#b3191f;}
  .opi-sheet header{padding:14px 16px;overflow-wrap:anywhere;border-bottom:1px solid #c9ced6}
  .opi-sheet p{padding:16px}
+ .opi-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-top:1px solid #c9ced6}
+ .opi-tabs button{min-height:44px;padding:0 18px;border:1px solid #c9ced6;border-radius:999px;background:white;color:#15181d;font:inherit;cursor:pointer}
+ .opi-tabs button[aria-current]{background:#dfeafb;border-color:#0b57c2;font-weight:600}
  @scope (.opi-sheet) {${css}}`}</style>
           {view ? (
             <>
@@ -55,6 +59,19 @@ export default {
                 onSelect={select}
               />
               {view.sheet.isCut && <p>Nur ein Teil der Tabelle ist sichtbar.</p>}
+              {view.sheetNames?.length > 1 && (
+                <nav className="opi-tabs" aria-label="Blätter">
+                  {view.sheetNames.map((name) => (
+                    <button
+                      key={name}
+                      aria-current={name === view.sheet.name || undefined}
+                      onClick={() => load(name)}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </nav>
+              )}
             </>
           ) : (
             <p>{data.error || 'Welche Tabelle möchten Sie sehen?'}</p>

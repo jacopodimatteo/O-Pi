@@ -24,6 +24,10 @@ const MESSAGES: [RegExp, string][] = [
     /overloaded|unavailable|server error|internal error|\b5\d\d\b/i,
     'Google ist im Moment überlastet. Bitte versuchen Sie es gleich noch einmal.',
   ],
+];
+
+/** Problems with a workbook. The Hermes plugin uses these alone, because it has no Google connection. */
+const TABLE_MESSAGES: [RegExp, string][] = [
   [
     /open in Excel and therefore locked/i,
     'Die Datei ist gerade in Excel geöffnet. Bitte schließen Sie sie dort und versuchen Sie es erneut.',
@@ -40,8 +44,14 @@ const MESSAGES: [RegExp, string][] = [
   [/too large to open/i, 'Diese Datei ist zu groß, um sie hier anzuzeigen.'],
   [/array formula/i, 'Diese Zelle gehört zu einer Matrixformel und lässt sich nicht einzeln ändern.'],
   [/column heading/i, 'Diese Zelle ist eine Spaltenüberschrift und braucht einen Text.'],
+  [/no change to take back/i, 'Es gibt keine Änderung, die sich zurücknehmen lässt.'],
+  [/There is no sheet/i, 'Dieses Blatt gibt es in der Datei nicht.'],
   [/ENOENT|does not exist/i, 'Die Datei wurde nicht gefunden.'],
 ];
+
+export function tableError(text: string): string | undefined {
+  return TABLE_MESSAGES.find(([pattern]) => pattern.test(text))?.[1];
+}
 
 const MAX_LOG_BYTES = 1024 * 1024;
 let logFile: string | null = null;
@@ -74,6 +84,7 @@ export function germanError(error: unknown): string {
   log(error instanceof Error && error.stack ? `${text}\n${error.stack}` : text);
   return (
     MESSAGES.find(([pattern]) => pattern.test(text))?.[1] ??
+    tableError(text) ??
     'Das hat leider nicht geklappt. Bitte versuchen Sie es erneut.'
   );
 }

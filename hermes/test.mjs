@@ -7,6 +7,7 @@ import {
   copyFileSync,
   cpSync,
   existsSync,
+  readdirSync,
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -19,10 +20,10 @@ const file = join(folder, path);
 const plugin = resolve('dist/hermes/tabellen');
 execFileSync(process.execPath, ['hermes/build.mjs', plugin]);
 mkdirSync(folder);
-function call(name, args = {}) {
+function call(name, args = {}, shown) {
   return JSON.parse(
     execFileSync(process.execPath, [join(plugin, 'worker.cjs')], {
-      input: JSON.stringify({ name, args: { path, ...args }, folder, backups }),
+      input: JSON.stringify({ name, args: { path, ...args }, folder, backups, shown }),
     }),
   );
 }
@@ -33,6 +34,13 @@ assert.equal(call('table_show', { range: 'B1' }).selection.range, 'B1');
 const read = JSON.parse(call('table_read', { range: 'B1' }).message);
 assert.equal(read.file, path);
 assert.equal(read.rows[1].B, 42);
+// A read of the whole sheet keeps the cells the panel shows. A second sheet appears as a tab.
+const shown = call('table_write', { sheet: 'Zwei', cells: [{ at: 'A1', rows: [[1]] }] }).selection;
+assert.deepEqual(call('table_show', { range: 'A1' }, shown).view.sheetNames, ['Tabelle1', 'Zwei']);
+const marked = call('table_show', { sheet: 'Zwei', range: 'A1' }).selection;
+assert.deepEqual(call('table_read', {}, marked).selection, marked);
+assert.equal(call('table_undo', {}, marked).selection.sheet, 'Tabelle1');
+assert.equal(call('table_show', { sheet: 'Fehlt' }).error, 'Dieses Blatt gibt es in der Datei nicht.');
 for (const other of [
   '../test.xlsx',
   'C:\\bad.xlsx',
@@ -57,7 +65,7 @@ call('table_undo', { path: other });
 assert.deepEqual(readFileSync(copy), before);
 call('table_write', { path: other, cells: [{ at: 'A1', rows: [[17]] }] });
 writeFileSync(copy, before);
-assert.ok(call('table_undo', { path: other }).error);
+assert.match(call('table_undo', { path: other }).error, /außerhalb/);
 assert.deepEqual(readFileSync(copy), before);
 console.log('Workbook checks passed.');
 // Exercise staging and upgrades using the local Node and calculation library.
@@ -77,5 +85,13 @@ run(home, root);
 run(home, root);
 assert.equal(readFileSync(join(home, 'config.yaml'), 'utf8'), 'unchanged');
 assert.deepEqual(readFileSync(file), before);
+mkdirSync(join(home, 'plugin-data/tabellen/Paket-alt'));
+run(home, root);
 assert.ok(existsSync(join(home, 'plugins/tabellen/desktop/plugin.js')));
+// Only the newest earlier version stays. No temporary folder is left behind.
+assert.deepEqual(
+  readdirSync(join(home, 'plugin-data/tabellen')).filter((name) => !/^Version-/.test(name)),
+  [],
+);
+assert.equal(readdirSync(join(home, 'plugin-data/tabellen')).length, 1);
 console.log('Installation and upgrade checks passed.');

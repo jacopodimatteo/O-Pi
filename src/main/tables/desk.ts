@@ -41,11 +41,16 @@ export class TableDesk {
     return result;
   }
 
-  /** Shows the workbook of another chat. `path` is the one remembered from an earlier run. */
-  async showChat(chat: string, path?: string): Promise<void> {
+  /** Shows the workbook of another chat. `path`, `sheet` and `highlight` are the ones remembered from an earlier run. */
+  async showChat(
+    chat: string,
+    path?: string,
+    sheet?: string,
+    highlight: string | null = null,
+  ): Promise<void> {
     this.visibleChat = chat;
     this.selection = null;
-    if (path && !this.open.has(chat) && existsSync(path)) this.open.set(chat, { path, highlight: null });
+    if (path && !this.open.has(chat) && existsSync(path)) this.open.set(chat, { path, sheet, highlight });
     await this.refresh();
   }
 

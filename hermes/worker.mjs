@@ -5,9 +5,10 @@ import { join } from 'node:path';
 import { TableDesk } from '../src/main/tables/desk';
 import { Backups } from '../src/main/tables/backups';
 import { tableTools } from '../src/main/tables/tools';
+import { tableError } from '../src/main/errors';
 
 async function run() {
-  const { folder, backups, name, args } = JSON.parse(readFileSync(0, 'utf8'));
+  const { folder, backups, name, args, shown } = JSON.parse(readFileSync(0, 'utf8'));
   let view;
   const desk = new TableDesk(
     folder,
@@ -40,11 +41,15 @@ async function run() {
       return { error: 'Diese Datei ist nicht im Tabellenordner.' };
     if (['table_write', 'table_format', 'table_undo'].includes(name) && existsSync(join(folder, '~$' + file)))
       return { error: 'Bitte schließen Sie die Datei zuerst in Excel.' };
-    await desk.showChat('current');
+    // Each call starts afresh. What the panel showed before stays unless this call changes it.
+    if (shown?.path)
+      await desk.showChat('current', join(folder, shown.path), shown.sheet, shown.range ?? null);
+    else await desk.showChat('current');
     const result = await client.callTool({ name, arguments: args });
     if (result.isError)
       return {
         error:
+          tableError(result.content[0].text) ??
           'Das hat nicht geklappt. Bitte prüfen Sie Datei, Blatt und Zellbereich. Schließen Sie die Datei vor Änderungen in Excel.',
       };
     if (name === 'table_read' && args.range) await desk.show('current', file, args.sheet, args.range);
@@ -57,7 +62,12 @@ async function run() {
     return {
       message,
       selection: view && { path: file, sheet: view.sheet.name, range: view.highlight || undefined },
-      view: view && { fileName: file, sheet: view.sheet, highlight: view.highlight },
+      view: view && {
+        fileName: file,
+        sheetNames: view.sheetNames,
+        sheet: view.sheet,
+        highlight: view.highlight,
+      },
     };
   } finally {
     desk.dispose();
