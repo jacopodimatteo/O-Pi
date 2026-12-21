@@ -1,7 +1,7 @@
 import { host, useValue } from '@hermes/plugin-sdk';
 import { useEffect, useRef, useState } from 'react';
-import { Grid } from '../src/renderer/components/Grid';
-import css from '../src/renderer/grid.css';
+import { Grid } from '../src/Grid';
+import css from '../src/grid.css';
 export default {
   id: 'tabellen',
   name: 'O-Pi Tabellen',

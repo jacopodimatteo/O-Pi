@@ -1,10 +1,10 @@
-import { existsSync, unwatchFile, watchFile } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
-import type { TableSelection, TableView } from '../../shared/tables';
+import type { TableView } from './view';
 import type { Backups } from './backups';
-import { parseCell, parseRange, rangeName, type RangeRef } from '../../shared/refs';
+import { parseRange, rangeName, type RangeRef } from './refs';
 import { Workbook, type CellFill, type CellWrite, type WriteResult } from './workbook';
 import type { CellFormat } from './xlsx';
 
@@ -14,19 +14,16 @@ interface OpenTable {
   highlight: string | null;
 }
 
-/** The workbook that lies beside each chat, and every change made to it by the assistant or by him. */
+/** The workbook that lies beside each chat, and every change the assistant makes to it. */
 export class TableDesk {
   private open = new Map<string, OpenTable>();
   private visibleChat = '';
-  private watched: string | null = null;
-  private selection: TableSelection | null = null;
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(
     private workFolder: string,
     private backups: Backups,
     private publish: (view: TableView | null) => void,
-    private remember: (chat: string, path: string | null) => void,
   ) {}
 
   resolvePath(path: string): string {
@@ -49,44 +46,19 @@ export class TableDesk {
     highlight: string | null = null,
   ): Promise<void> {
     this.visibleChat = chat;
-    this.selection = null;
     if (path && !this.open.has(chat) && existsSync(path)) this.open.set(chat, { path, sheet, highlight });
     await this.refresh();
   }
 
-  /** A new chat has no id until its first message. Its workbook moves over when it gets one. */
-  moveChat(from: string, to: string): void {
-    const table = this.open.get(from);
-    this.open.delete(from);
-    if (table) {
-      this.open.set(to, table);
-      this.remember(to, table.path);
-    }
-    if (this.visibleChat === from) this.visibleChat = to;
-  }
-
-  discard(chat: string): void {
-    this.open.delete(chat);
-  }
-
   private async place(chat: string, table: OpenTable): Promise<void> {
     this.open.set(chat, table);
-    this.remember(chat, table.path);
     if (chat === this.visibleChat) await this.refresh();
-  }
-
-  close(): void {
-    this.open.delete(this.visibleChat);
-    this.remember(this.visibleChat, null);
-    this.selection = null;
-    void this.refresh();
   }
 
   private refresh(): Promise<void> {
     return this.inTurn(async () => {
       const chat = this.visibleChat;
       const table = this.open.get(chat);
-      this.watch(table?.path ?? null);
       let view: TableView | null = null;
       if (table && existsSync(table.path)) {
         const workbook = await Workbook.open(table.path);
@@ -98,30 +70,11 @@ export class TableDesk {
           sheetNames: sheets.map((sheet) => sheet.name),
           sheet: workbook.view(active),
           highlight: table.highlight,
-          canUndo: await this.backups.canUndo(table.path),
         };
       }
       if (chat === this.visibleChat) this.publish(view);
     });
   }
-
-  private watch(path: string | null): void {
-    if (path === this.watched) return;
-    if (this.watched) unwatchFile(this.watched);
-    this.watched = path;
-    // Polling also works on network drives and when Excel replaces the file while saving.
-    if (path) {
-      watchFile(path, { interval: 1000 }, () => {
-        this.refresh().catch(() => undefined); // Excel may be in the middle of saving. The next change retries.
-      });
-    }
-  }
-
-  dispose(): void {
-    this.watch(null);
-  }
-
-  // What the assistant does, in the chat it works for.
 
   async read(chat: string, path: string, sheetName?: string, range?: string) {
     const file = this.resolvePath(path);
@@ -201,51 +154,6 @@ export class TableDesk {
     const file = this.resolvePath(path);
     await this.inTurn(() => this.backups.undo(file));
     await this.place(chat, { path: file, sheet: this.open.get(chat)?.sheet, highlight: null });
-  }
-
-  // What he does in the panel.
-
-  get visible(): OpenTable | undefined {
-    return this.open.get(this.visibleChat);
-  }
-
-  openFile(path: string): Promise<void> {
-    return this.show(this.visibleChat, path);
-  }
-
-  async showSheet(name: string): Promise<void> {
-    const table = this.visible;
-    if (table) await this.place(this.visibleChat, { ...table, sheet: name, highlight: null });
-  }
-
-  select(selection: TableSelection | null): void {
-    this.selection = selection;
-  }
-
-  async typeCell(sheetName: string, cell: string, text: string): Promise<void> {
-    const table = this.visible;
-    if (!table) return;
-    await this.inTurn(() =>
-      this.backups.around(table.path, async () => {
-        const workbook = await Workbook.open(table.path);
-        await workbook.writeTyped(workbook.sheet(sheetName), parseCell(cell), text);
-      }),
-    );
-    await this.place(this.visibleChat, { ...table, highlight: null });
-  }
-
-  async undoVisible(): Promise<void> {
-    if (this.visible) await this.undo(this.visibleChat, this.visible.path);
-  }
-
-  /** Tells the assistant which workbook lies beside the chat and which cells he marked. */
-  context(): string | null {
-    const table = this.visible;
-    if (!table) return null;
-    const marked = this.selection
-      ? ` He has selected ${this.selection.range} on the sheet "${this.selection.sheet}".`
-      : '';
-    return `The workbook beside the chat is "${table.path}".${marked}`;
   }
 }
 

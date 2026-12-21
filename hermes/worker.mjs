@@ -2,22 +2,17 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { readFileSync, existsSync, lstatSync } from 'node:fs';
 import { join } from 'node:path';
-import { TableDesk } from '../src/main/tables/desk';
-import { Backups } from '../src/main/tables/backups';
-import { tableTools } from '../src/main/tables/tools';
-import { tableError } from '../src/main/errors';
+import { TableDesk } from '../src/desk';
+import { Backups } from '../src/backups';
+import { tableTools } from '../src/tools';
+import { tableError } from '../src/errors';
 
 async function run() {
   const { folder, backups, name, args, shown } = JSON.parse(readFileSync(0, 'utf8'));
   let view;
-  const desk = new TableDesk(
-    folder,
-    new Backups(backups),
-    (v) => {
-      view = v;
-    },
-    () => {},
-  );
+  const desk = new TableDesk(folder, new Backups(backups), (v) => {
+    view = v;
+  });
   const server = tableTools(desk, 'current');
   const client = new Client({ name: 'tabellen', version: '1.0.0' });
   const [a, b] = InMemoryTransport.createLinkedPair();
@@ -70,7 +65,6 @@ async function run() {
       },
     };
   } finally {
-    desk.dispose();
     await client.close();
     await server.close();
   }

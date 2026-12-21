@@ -1,6 +1,6 @@
 import { DOMParser, XMLSerializer, type Document, type Element } from '@xmldom/xmldom';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import { cellName, parseCell, parseRange, shiftFormula, type CellRef } from '../../shared/refs';
+import { cellName, parseCell, parseRange, shiftFormula, type CellRef } from './refs';
 
 /**
  * Edits an .xlsx file in place: only the touched cells and styles change, and every other part

@@ -18,7 +18,6 @@
 .cell,
 .highlight,
 .selection,
-.cell-input,
 .column-heads > div,
 .row-heads > div {
   position: absolute;
@@ -69,15 +68,6 @@
 .selection {
   border: 3px solid var(--accent);
   background: rgb(11 87 194 / 8%);
-}
-
-.cell-input {
-  z-index: 1;
-  min-width: 10em;
-  padding: 0 0.4em;
-  border: 3px solid var(--accent);
-  outline: 0;
-  background: #fff;
 }
 
 .column-heads,

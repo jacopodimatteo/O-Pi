@@ -1,4 +1,4 @@
-/** What the spreadsheet panel shows. Rows and columns start at 1. */
+/** What the table pane shows. Rows and columns start at 1. */
 
 export type CellKind = 'number' | 'text' | 'boolean' | 'error';
 
@@ -36,10 +36,4 @@ export interface TableView {
   sheetNames: string[];
   sheet: SheetView;
   highlight: string | null;
-  canUndo: boolean;
-}
-
-export interface TableSelection {
-  sheet: string;
-  range: string;
 }

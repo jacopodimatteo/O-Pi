@@ -1,4 +1,4 @@
-import { CPP_RUNTIME } from '../scripts/windows-runtime.mjs';
+import { CPP_RUNTIME } from './windows-runtime.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, cpSync, readdirSync } from 'node:fs';
@@ -50,6 +50,7 @@ writeFileSync(
 );
 for (const name of ['install.cjs', 'README.md']) cpSync(join('hermes', name), join(kit, name));
 cpSync('LICENSE', join(kit, 'LICENSE'));
+cpSync('NOTICE', join(kit, 'NOTICE'));
 writeFileSync(join(plugin, 'opi-version.txt'), '1.0.0');
 const files = {};
 for (const item of readdirSync(kit, { recursive: true, withFileTypes: true })) {

@@ -1,80 +1,17 @@
-import { randomBytes } from 'node:crypto';
-import http from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
 import type { TableDesk } from './desk';
-import { columnName, parseCell, shiftFormula } from '../../shared/refs';
+import { columnName, parseCell, shiftFormula } from './refs';
 
-/** Offers the spreadsheet panel to goose as tools. Only this computer can reach them, and only with the token. */
+/** The workbook tools the model calls. Each change goes through the desk and its backups. */
 
 const MAX_READ_CELLS = 3000;
-const MAX_REQUEST_BYTES = 32 * 1024 * 1024;
 
 const INSTRUCTIONS =
   'Work with Excel workbooks (.xlsx, .xlsm). Whatever these tools read or change is shown to him in the panel beside the chat.';
 
 const path = z.string().describe('Path of the workbook. A bare file name means his documents folder.');
 const sheet = z.string().optional().describe('Sheet name. Default: the first sheet.');
-
-export interface ToolServer {
-  url: (key: string) => string;
-  token: string;
-  close: () => void;
-}
-
-export async function startToolServer(
-  desk: TableDesk,
-  chatOf: (key: string) => string | undefined,
-): Promise<ToolServer> {
-  const token = randomBytes(32).toString('hex');
-  const server = http.createServer((request, response) => {
-    void (async () => {
-      const chat = chatOf(request.url?.split('/mcp/')[1] ?? '');
-      if (request.headers.authorization !== `Bearer ${token}` || !chat) {
-        response.writeHead(401).end();
-        return;
-      }
-      const body = request.method === 'POST' ? await readJson(request) : undefined;
-      const transport = new StreamableHTTPServerTransport({
-        sessionIdGenerator: undefined,
-        enableJsonResponse: true,
-      });
-      const tools = tableTools(desk, chat);
-      response.on('close', () => void tools.close());
-      await tools.connect(transport);
-      await transport.handleRequest(request, response, body);
-    })().catch(() => {
-      if (!response.headersSent) response.writeHead(400);
-      response.end();
-    });
-  });
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', resolve);
-  });
-  const { port } = server.address() as AddressInfo;
-  return {
-    token,
-    url: (key) => `http://127.0.0.1:${port}/mcp/${key}`,
-    close: () => {
-      server.close();
-      server.closeAllConnections();
-    },
-  };
-}
-
-async function readJson(request: http.IncomingMessage): Promise<unknown> {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of request as AsyncIterable<Buffer>) {
-    size += chunk.length;
-    if (size > MAX_REQUEST_BYTES) throw new Error('too large');
-    chunks.push(chunk);
-  }
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
-}
 
 export function tableTools(desk: TableDesk, chat: string): McpServer {
   const server = new McpServer({ name: 'tabellen', version: '1.0.0' }, { instructions: INSTRUCTIONS });

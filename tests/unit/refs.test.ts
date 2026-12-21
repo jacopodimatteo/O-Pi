@@ -1,12 +1,5 @@
 import { expect, test } from 'vitest';
-import {
-  columnName,
-  columnNumber,
-  parseCell,
-  parseRange,
-  rangeName,
-  shiftFormula,
-} from '../../src/shared/refs';
+import { columnName, columnNumber, parseCell, parseRange, rangeName, shiftFormula } from '../../src/refs';
 
 test('column names and numbers match Excel', () => {
   expect([1, 26, 27, 702, 703, 16384].map(columnName)).toEqual(['A', 'Z', 'AA', 'ZZ', 'AAA', 'XFD']);

@@ -1,6 +1,6 @@
 name: Windows
 
-# Tests O-Pi on the system it is made for and builds the installer.
+# Tests the Hermes plugin on the system it is made for and builds its package.
 on:
   push:
   workflow_dispatch:
@@ -9,33 +9,6 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: windows-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run package:win
-      - name: Test the packaged app
-        run: npx playwright test
-        env:
-          O_PI_APP: ${{ github.workspace }}\dist\win-unpacked\O-Pi.exe
-      - uses: actions/upload-artifact@v7
-        with:
-          name: O-Pi-Setup
-          path: dist/O-Pi-Setup-*.exe
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: test-results
-          path: test-results
-
   hermes:
     runs-on: windows-latest
     timeout-minutes: 15
@@ -46,8 +19,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: node hermes/test.mjs
-      - run: node hermes/windows.mjs
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run package
       - name: Test the extracted kit in an isolated profile
         shell: pwsh
         run: |

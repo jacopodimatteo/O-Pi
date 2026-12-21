@@ -3,7 +3,7 @@ import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, extname, join } from 'node:path';
 import ironcalc, { type Model } from '@ironcalc/nodejs';
-import type { CellKind, CellView, SheetView } from '../../shared/tables';
+import type { CellKind, CellView, SheetView } from './view';
 import {
   cellName,
   parseCell,
@@ -12,7 +12,7 @@ import {
   shiftFormula,
   type CellRef,
   type RangeRef,
-} from '../../shared/refs';
+} from './refs';
 import { XlsxFile, type CellFormat, type CellInput, type SheetInfo } from './xlsx';
 
 /** One workbook on disk: the file itself (XlsxFile) plus the calculated values (IronCalc). */
@@ -306,27 +306,6 @@ export class Workbook {
     const serial = date && dateSerial(Number(date[1]), Number(date[2]), Number(date[3]));
     this.file.setCell(sheet, ref, serial || value);
     if (serial) this.file.formatCell(sheet, ref, { numberFormat: GERMAN_DATE });
-  }
-
-  /** What he types into a cell of the panel, in German notation: "1,5", "24.12.2026", "=SUMME(A1:A3)". */
-  async writeTyped(sheet: SheetInfo, ref: CellRef, typed: string): Promise<WriteResult> {
-    const index = this.sheetIndex(sheet);
-    const before = this.format(index, ref);
-    const text = typed.trim();
-    let value: CellInput = text === '' ? null : text;
-    if (/^(wahr|falsch)$/i.test(text)) {
-      value = text.toLowerCase() === 'wahr';
-    } else if (text !== '') {
-      this.model.setUserInput(index, ref.row, ref.col, text);
-      this.model.evaluate();
-      value =
-        this.englishFormula(index, ref) ?? (this.model.getCellValue(index, ref.row, ref.col) as CellInput);
-      const format = this.format(index, ref);
-      if (typeof value === 'number' && format !== before && before === 'general') {
-        this.file.formatCell(sheet, ref, { numberFormat: isDate(format) ? GERMAN_DATE : format });
-      }
-    }
-    return this.write(sheet, [{ at: cellName(ref), rows: [[value]] }], []);
   }
 
   async applyFormat(

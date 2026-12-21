@@ -61,11 +61,6 @@ export class Backups {
     return result;
   }
 
-  async canUndo(path: string): Promise<boolean> {
-    const last = (await this.changes(path)).at(-1);
-    return last !== undefined && last.after === (await fingerprint(path));
-  }
-
   /** Puts back the version from before the last change. The replaced version stays in the backup folder. */
   async undo(path: string): Promise<void> {
     const changes = await this.changes(path);

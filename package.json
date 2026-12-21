@@ -1,64 +1,32 @@
 {
   "name": "o-pi",
-  "productName": "O-Pi",
-  "version": "2.0.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "Ein ruhiger Assistent zum Sprechen, Rechnen und Arbeiten mit Excel",
+  "description": "O-Pi Tabellen: Excel-Dateien neben dem Gespräch in Hermes Desktop, mit Sicherungen vor jeder Änderung",
   "author": "Jacopo Dimatteo",
   "license": "MIT",
   "type": "module",
-  "main": "out/main/index.js",
   "engines": {
     "node": ">=22.12"
   },
   "scripts": {
-    "dev": "electron-vite dev",
-    "build": "electron-vite build",
-    "start": "electron-vite build && electron .",
     "typecheck": "tsc -p tsconfig.json",
-    "format": "prettier --write src tests scripts",
-    "test": "vitest run",
-    "test:e2e": "electron-vite build && playwright test",
-    "package:win": "electron-vite build && node scripts/package.mjs win32 x64",
-    "package:mac": "electron-vite build && node scripts/package.mjs darwin arm64"
+    "format": "prettier --write src tests hermes",
+    "test": "vitest run && node hermes/test.mjs",
+    "package": "node hermes/windows.mjs"
   },
   "dependencies": {
-    "@ironcalc/nodejs": "^0.9.1",
-    "speech-rule-engine": "^4.1.6"
-  },
-  "optionalDependencies": {
-    "@aaif/goose-binary-darwin-arm64": "1.63.0",
-    "@aaif/goose-binary-darwin-x64": "1.63.0",
-    "@aaif/goose-binary-win32-x64": "1.63.0"
+    "@ironcalc/nodejs": "^0.9.1"
   },
   "devDependencies": {
-    "@aaif/goose-acp-client": "^1.63.0",
-    "@agentclientprotocol/sdk": "^2.9.1",
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@playwright/test": "^1.66.0",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
     "@xmldom/xmldom": "^0.9.12",
-    "electron": "^45.4.1",
-    "electron-builder": "^26.18.0",
-    "electron-vite": "^6.0.0",
     "fflate": "^0.8.4",
-    "katex": "^0.16.47",
-    "lucide-react": "^1.91.0",
     "prettier": "^3.10.2",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-markdown": "^10.1.0",
-    "rehype-katex": "^7.0.1",
-    "remark-gfm": "^4.0.1",
-    "remark-math": "^6.0.0",
-    "remark-parse": "^11.0.0",
+    "rolldown": "^1.4.0",
     "typescript": "^6.0.3",
-    "unified": "^11.0.5",
-    "unist-util-visit": "^5.2.0",
-    "vite": "^8.4.2",
     "vitest": "^5.1.2",
     "zod": "^4.6.7"
   }

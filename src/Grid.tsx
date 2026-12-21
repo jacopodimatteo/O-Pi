@@ -7,8 +7,8 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
-import { cellName, columnName, parseRange, rangeName, type CellRef, type RangeRef } from '../../shared/refs';
-import type { CellView, SheetView } from '../../shared/tables';
+import { cellName, columnName, parseRange, rangeName, type CellRef, type RangeRef } from './refs';
+import type { CellView, SheetView } from './view';
 
 const SPARE_ROWS = 20;
 const SPARE_COLUMNS = 3;
@@ -21,20 +21,12 @@ interface Props {
   highlight: string | null;
   selection: string | null;
   onSelect: (range: string | null) => void;
-  onType?: (cell: string, text: string) => void;
-}
-
-interface Editing {
-  ref: CellRef;
-  text: string;
 }
 
 /** Shows a sheet like Excel does. Only the visible rows exist in the page, so large sheets scroll smoothly. */
-export function Grid({ sheet, zoom, highlight, selection, onSelect, onType }: Props) {
+export function Grid({ sheet, zoom, highlight, selection, onSelect }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState({ top: 0, left: 0, width: 800, height: 600 });
-  const [editing, setEditing] = useState<Editing | null>(null);
-  const isCommitted = useRef(false);
   const anchor = useRef<CellRef | null>(null);
 
   const fontSize = 17 * zoom;
@@ -145,7 +137,7 @@ export function Grid({ sheet, zoom, highlight, selection, onSelect, onType }: Pr
     );
 
   const pointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || (event.target as HTMLElement).closest('input')) return;
+    if (event.button !== 0) return;
     const box = scroller.current!.getBoundingClientRect();
     if (event.clientX - box.left > scroller.current!.clientWidth) return; // The scroll bar.
     if (event.clientY - box.top > scroller.current!.clientHeight) return;
@@ -169,22 +161,6 @@ export function Grid({ sheet, zoom, highlight, selection, onSelect, onType }: Pr
       selectTo(anchor.current, refAt(event));
   };
 
-  const edit = (ref: CellRef, text?: string) => {
-    if (!onType) return;
-    const cell = rows.get(ref.row)?.find((other) => other.col === ref.col);
-    isCommitted.current = false;
-    setEditing({ ref, text: text ?? cell?.source ?? '' });
-  };
-  const commit = (move: boolean) => {
-    if (!editing || isCommitted.current) return;
-    isCommitted.current = true; // Removing the field also takes the focus away, which would commit again.
-    const { ref, text } = editing;
-    const before = rows.get(ref.row)?.find((other) => other.col === ref.col)?.source ?? '';
-    setEditing(null);
-    if (text !== before) onType?.(cellName(ref), text);
-    if (move) goTo({ row: Math.min(rowCount, ref.row + 1), col: ref.col });
-    scroller.current?.focus();
-  };
   const goTo = (ref: CellRef) => {
     anchor.current = ref;
     selectTo(ref, ref);
@@ -192,7 +168,7 @@ export function Grid({ sheet, zoom, highlight, selection, onSelect, onType }: Pr
   };
 
   const keyDown = (event: KeyboardEvent) => {
-    if (editing || !selection) return;
+    if (!selection) return;
     const range = parseRange(selection);
     const ref = { row: range.top, col: range.left };
     const steps: Record<string, [number, number]> = {
@@ -210,9 +186,6 @@ export function Grid({ sheet, zoom, highlight, selection, onSelect, onType }: Pr
         col: Math.min(columnCount, Math.max(1, ref.col + step[1])),
       });
     } else if (event.key === 'Escape') onSelect(null);
-    else if (event.key === 'F2') edit(ref);
-    else if (event.key === 'Delete' || event.key === 'Backspace') onType?.(cellName(ref), '');
-    else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) edit(ref, event.key);
     else return;
     event.preventDefault();
   };
@@ -266,10 +239,6 @@ export function Grid({ sheet, zoom, highlight, selection, onSelect, onType }: Pr
       style={{ fontSize }}
       onPointerDown={pointerDown}
       onPointerMove={pointerMove}
-      onDoubleClick={(event) => {
-        if (selected && !(event.target as HTMLElement).closest('input'))
-          edit({ row: selected.top, col: selected.left });
-      }}
       onKeyDown={keyDown}
     >
       <div
@@ -334,31 +303,6 @@ export function Grid({ sheet, zoom, highlight, selection, onSelect, onType }: Pr
           <div className="highlight" data-range={highlight} style={boxOf(parseRange(highlight))} />
         )}
         {selected && <div className="selection" style={boxOf(selected)} />}
-        {editing && (
-          <input
-            className="cell-input"
-            autoFocus
-            value={editing.text}
-            aria-label={`Zelle ${cellName(editing.ref)}`}
-            style={boxOf({
-              top: editing.ref.row,
-              bottom: editing.ref.row,
-              left: editing.ref.col,
-              right: editing.ref.col,
-            })}
-            onChange={(event) => setEditing({ ...editing, text: event.target.value })}
-            onBlur={() => commit(false)}
-            onKeyDown={(event) => {
-              event.stopPropagation();
-              if (event.key === 'Enter') commit(true);
-              if (event.key === 'Escape') {
-                isCommitted.current = true;
-                setEditing(null);
-                scroller.current?.focus();
-              }
-            }}
-          />
-        )}
       </div>
     </div>
   );

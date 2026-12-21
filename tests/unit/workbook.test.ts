@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { beforeEach, expect, test } from 'vitest';
-import { parseRange } from '../../src/shared/refs';
-import { Workbook } from '../../src/main/tables/workbook';
+import { parseRange } from '../../src/refs';
+import { Workbook } from '../../src/workbook';
 
 let path: string;
 beforeEach(async () => {
@@ -86,38 +86,6 @@ test('numbers, dates and formulas are shown in German', async () => {
   expect(cells[0]).toMatchObject({ bold: true, fillColor: '#FFF2CC', kind: 'number' });
   expect(cells[2]).toMatchObject({ source: '=SUMME(A1;1,5)', isFormula: true });
   expect(await part('xl/worksheets/sheet1.xml')).toContain('<f>_xlfn.STDEV.S(A1,A3)</f>');
-});
-
-test('he can type in German notation', async () => {
-  const workbook = await Workbook.create(path, 'Tabelle1');
-  const typed: [string, string][] = [
-    ['A1', '1.234,56'],
-    ['A2', '24.12.2026'],
-    ['A3', '50%'],
-    ['A4', 'wahr'],
-    ['A5', '=SUMME(A1;1,5)'],
-    ['A6', '=WENN(A1>5;"ja";"nein")'],
-    ['A7', 'Hallo'],
-  ];
-  for (const [cell, text] of typed) {
-    const { row, col } = { row: parseRange(cell).top, col: 1 };
-    await workbook.writeTyped(workbook.sheet(), { row, col }, text);
-  }
-  const reopened = await Workbook.open(path);
-  expect(cellsOf(reopened)).toMatchObject({
-    A2: '24.12.2026',
-    A3: '50%',
-    A4: 'WAHR',
-    A5: '1236,06',
-    A6: 'ja',
-    A7: 'Hallo',
-  });
-  expect(reopened.read(reopened.sheet(), parseRange('A5:A6'))).toEqual([
-    { cell: 'A5', value: 1236.06, formula: '=SUM(A1,1.5)' },
-    { cell: 'A6', value: 'ja', formula: '=IF(A1>5,"ja","nein")' },
-  ]);
-  await reopened.writeTyped(reopened.sheet(), { row: 7, col: 1 }, '');
-  expect(cellsOf(reopened)).not.toHaveProperty('A7');
 });
 
 test('changing one cell of a shared formula leaves the others intact', async () => {
