@@ -29,8 +29,17 @@ export default {
           if (pane.current && !pane.current.checkVisibility()) ctx.runAction('view.toggleRightSidebar');
           load();
         });
+        // Excel and other programs save without telling Hermes, so look for a new file every two seconds.
+        let stamp;
+        const watch = setInterval(async () => {
+          if (document.hidden || !pane.current?.checkVisibility()) return;
+          const next = await ctx.rest('/stamp?session=' + encodeURIComponent(session)).catch(() => ({}));
+          if (stamp !== undefined && next.stamp !== stamp) load();
+          stamp = next.stamp;
+        }, 2000);
         return () => {
           ++request.current;
+          clearInterval(watch);
           stop();
         };
       }, [session]);
