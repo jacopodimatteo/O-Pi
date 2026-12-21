@@ -11,6 +11,7 @@
    ```yaml
    display:
      language: de
+     show_reasoning: false
    agent:
      reasoning_effort: low
    auxiliary:
@@ -18,7 +19,7 @@
        enabled: false
    ```
 
-   Damit erscheint Hermes auf Deutsch, antwortet schneller, und es erscheinen keine englischen Hinweise zur Selbstverbesserung im Gespräch.
+   Damit erscheint Hermes auf Deutsch und antwortet schneller. Die englischen Gedankengänge des Modells und die Hinweise zur Selbstverbesserung erscheinen nicht mehr im Gespräch.
 6. Lassen Sie für diesen Agenten nur die benötigten Tabellenwerkzeuge zu. Deaktivieren Sie insbesondere allgemeine Dateiänderungen, Befehlsausführung, Programmcode, Fernsteuerung und die Weitergabe an andere Agenten. Diese könnten die Sicherungen umgehen. Verwenden Sie zunächst nur Kopien. Gelesene Zellinhalte können an den eingerichteten Anbieter gehen.
 7. Speichern Sie die folgenden Hinweise in den persönlichen Anweisungen des Agenten und öffnen Sie ein neues Gespräch.
 
@@ -37,7 +38,7 @@ Prüfen Sie, ob die Tabelle neben dem Gespräch erscheint, die Markierung wechse
 
 ## Eigene Dateien und Sicherungen
 
-Geben Sie im Explorer `%USERPROFILE%\O-Pi Tabellen` ein. Legen Sie Kopien Ihrer Excel-Dateien direkt dort ab. Schließen Sie eine Datei in Excel, bevor Sie Änderungen beauftragen. Das Fenster zeigt berechnete Werte, die Bearbeitung erfolgt über das Gespräch. Bei mehreren Blättern wählen Sie das Blatt unten im Tabellenfenster oder nennen den Blattnamen. Nach externen Änderungen bitten Sie erneut um die Anzeige.
+Geben Sie im Explorer `%USERPROFILE%\O-Pi Tabellen` ein. Legen Sie Kopien Ihrer Excel-Dateien direkt dort ab. Schließen Sie eine Datei in Excel, bevor Sie Änderungen beauftragen. Das Fenster zeigt berechnete Werte, die Bearbeitung erfolgt über das Gespräch. Bei mehreren Blättern wählen Sie das Blatt unten im Tabellenfenster oder nennen den Blattnamen. Speichern Sie eine Datei in Excel, zeigt das Tabellenfenster nach wenigen Sekunden den neuen Stand.
 
 Vor Änderungen an einer bestehenden Datei legt die Erweiterung Sicherungen an. Mit „Nehmen Sie die letzte Änderung in Probe.xlsx zurück“ stellen Sie den vorigen Stand wieder her. Eine außerhalb der Erweiterung geänderte Datei wird dabei nicht überschrieben. Das Erstellen einer neuen Datei lässt sich auf diesem Weg nicht rückgängig machen.
 
