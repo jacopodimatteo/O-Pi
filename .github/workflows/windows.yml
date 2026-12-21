@@ -1,6 +1,7 @@
 name: Windows
 
 # Tests the Hermes plugin on the system it is made for and builds its package.
+# A tag such as v1.0.1 also publishes the package as a GitHub release.
 on:
   push:
   workflow_dispatch:
@@ -40,3 +41,20 @@ jobs:
           name: O-Pi-Hermes-Windows-x64
           path: dist/O-Pi-Hermes-Windows-x64.zip
 
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: hermes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: O-Pi-Hermes-Windows-x64
+      - name: Publish the package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" O-Pi-Hermes-Windows-x64.zip
+          --repo "$GITHUB_REPOSITORY" --title "O-Pi Tabellen $GITHUB_REF_NAME"
+          --notes "Laden Sie O-Pi-Hermes-Windows-x64.zip herunter, entpacken Sie die Datei und öffnen Sie im Ordner O-Pi die Datei Einrichten.cmd. Die Anleitung steht in O-Pi/README.md."

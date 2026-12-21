@@ -51,7 +51,7 @@ writeFileSync(
 for (const name of ['install.cjs', 'README.md']) cpSync(join('hermes', name), join(kit, name));
 cpSync('LICENSE', join(kit, 'LICENSE'));
 cpSync('NOTICE', join(kit, 'NOTICE'));
-writeFileSync(join(plugin, 'opi-version.txt'), '1.0.0');
+writeFileSync(join(plugin, 'opi-version.txt'), JSON.parse(readFileSync('package.json')).version);
 const files = {};
 for (const item of readdirSync(kit, { recursive: true, withFileTypes: true })) {
   if (!item.isFile()) continue;
