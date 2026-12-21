@@ -30,11 +30,13 @@ jobs:
           New-Item -ItemType Directory -Path $env:HERMES_HOME
           Set-Content "$env:HERMES_HOME/config.yaml" "display: {}"
           Set-Location "$env:RUNNER_TEMP/kit/O-Pi"
-          .\tabellen\node.exe install.cjs
+          $install = "require('./install.cjs').install(process.env.HERMES_HOME, process.env.RUNNER_TEMP)"
+          .\tabellen\node.exe -e $install
           if ($LASTEXITCODE -ne 0) { throw "Install failed" }
-          .\tabellen\node.exe install.cjs
+          .\tabellen\node.exe -e $install
           if ($LASTEXITCODE -ne 0) { throw "Upgrade failed" }
       - uses: actions/upload-artifact@v7
         with:
           name: O-Pi-Hermes-Windows-x64
           path: dist/O-Pi-Hermes-Windows-x64.zip
+

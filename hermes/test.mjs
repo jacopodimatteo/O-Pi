@@ -80,13 +80,13 @@ const home = join(root, 'hermes');
 mkdirSync(home);
 writeFileSync(join(home, 'config.yaml'), 'unchanged');
 const setup = (await import('node:url')).pathToFileURL(join(kit, 'install.cjs'));
-const run = (await import(setup.href)).default;
-run(home, root);
-run(home, root);
+const { install, configure } = (await import(setup.href)).default;
+assert.equal(install(home, root).first, true);
+assert.equal(install(home, root).first, false);
 assert.equal(readFileSync(join(home, 'config.yaml'), 'utf8'), 'unchanged');
 assert.deepEqual(readFileSync(file), before);
 mkdirSync(join(home, 'plugin-data/tabellen/Paket-alt'));
-run(home, root);
+install(home, root);
 assert.ok(existsSync(join(home, 'plugins/tabellen/desktop/plugin.js')));
 // Only the newest earlier version stays. No temporary folder is left behind.
 assert.deepEqual(
@@ -94,4 +94,23 @@ assert.deepEqual(
   [],
 );
 assert.equal(readdirSync(join(home, 'plugin-data/tabellen')).length, 1);
+// The settings go through the Hermes command line. SOUL.md and the preferences keep what was there.
+const calls = [];
+writeFileSync(join(home, 'SOUL.md'), 'Eigene Zeile');
+const prefs = { version: 1, generation: 'g', revision: 4, values: { other: '1' } };
+writeFileSync(join(home, 'ui-preferences.json'), JSON.stringify(prefs));
+configure(home, (args) => calls.push(args.join(' ')));
+assert.ok(calls.includes('plugins enable tabellen'));
+assert.ok(calls.some((call) => call.startsWith('tools disable') && call.includes('terminal')));
+const soul = readFileSync(join(home, 'SOUL.md'), 'utf8');
+assert.match(soul, /^Eigene Zeile\n\n<!-- O-Pi Tabellen: Anfang -->\nAntworten Sie kurz/);
+const changed = JSON.parse(readFileSync(join(home, 'ui-preferences.json'), 'utf8'));
+assert.equal(changed.revision, 5);
+assert.deepEqual(changed.values, { other: '1', 'hermes.desktop.composerAutopredict.v1': 'false' });
+configure(home, () => {});
+assert.equal(readFileSync(join(home, 'SOUL.md'), 'utf8'), soul);
+assert.equal(JSON.parse(readFileSync(join(home, 'ui-preferences.json'), 'utf8')).revision, 5);
+writeFileSync(join(home, 'SOUL.md'), soul.replace('Antworten Sie kurz', 'Alt') + 'Danach\n');
+configure(home, () => {});
+assert.equal(readFileSync(join(home, 'SOUL.md'), 'utf8'), soul + 'Danach\n');
 console.log('Installation and upgrade checks passed.');
